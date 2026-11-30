@@ -1,0 +1,38 @@
+{
+  "n": 10000,
+  "horizon": 400,
+  "seed": 202611300511,
+  "dt": 0.05,
+  "swept_factors": [
+    0.01,
+    0.03,
+    0.05
+  ],
+  "domain": [
+    [
+      5.0,
+      0.0
+    ],
+    [
+      16.0,
+      3.0
+    ]
+  ],
+  "primary": "shared original cGAN z=0 and state head from source 400-image model, frozen actor only",
+  "source_scale_m": 3.18272066116333,
+  "original_noise": "independent uniform per coordinate, added AFTER nominal velocity clipping",
+  "event": "upstream closed unsafe rectangle, stop on first observed hit or domain exit",
+  "clipped_sensitivity": "clip both coordinates back to declared model after noise, before safety test",
+  "checkpoints": {
+    "Aebs/data/Downsampled.h5": "41cc88359f64d52ffb25a8ec57ea9efddd9b8463d37e63bc972b2854dbed1bf1",
+    "Aebs/controller/best_model/best_model.zip": "2d2ab4d1d1f28d206c2c6238b9f087ee598b8c3c158bba220aa4939049819d83",
+    "Aebs/cGAN/mlp_supervised_ld4/mlp_supervised.pth": "02fc87c1c6dd7fb36971c58eebc5d22245fa2353b7dbf7cc0e1638ccea9fbfdc",
+    "Aebs/controller/state_net_trained.pth": "386ef3cc4282a07cf8f77930aefd4aeab51110eee776b1f75d21ff1122358884",
+    "results/aebs_original_random_sbc_20261117/alternating/best.pt": "94697230f9f5249e3441e552987be74030713c8a1a8babb9445f85b05fa262e6",
+    "results/aebs_matched_complete_20261125/last_verified.pt": "7ccf6fc40a7ee19419adebf39f2984fde80b82e0cbd41f38f4b61fb04222d0d6",
+    "results/aebs_matched_complete_20261125/own_synthesis/package/policy.pt": "5f336873d0805edf09f68867abc48003cba32433faedef5c91b208a3a30bcb2f",
+    "results/aebs_matched_complete_20261125/own_synthesis/package/observation.pt": "cc2e2a3a832afd44cb9d2f1435d2f9439852c6c39958e681c0bdc3d42c761316"
+  },
+  "native_adapter_max_difference": 0.0,
+  "code": "b24e06550773c29d2efdc507c122fbfba25a8829c19ef8a0d08d958bc2d8f248"
+}

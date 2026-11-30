@@ -1,0 +1,25 @@
+{
+  "task": "curve",
+  "method": "spvc",
+  "seed": 202611300421,
+  "train": 1920,
+  "development": 320,
+  "generator_epochs": 120,
+  "controller_epochs": 90,
+  "selected_epoch": 90,
+  "development_action_mse": 0.04325747489929199,
+  "gray_shape": [
+    32,
+    32
+  ],
+  "generator_loss": "pixel MSE",
+  "head_epochs": 60,
+  "control_loss": "state teacher with generated-observation expected imitation penalty",
+  "teacher": "same physical expert",
+  "sources": {
+    "results/curve_braking_5d_20261117/static.npz": "f57b6e194b7eb0098b3b816b0be0c7a3a666c04a7bf78117b34fbc4e1831982d"
+  },
+  "model_sha256": "e5f5b1d50b37a8d81b8f8b07b1cba37cdde56e1cf8f98bd7c35a4a3c03666766",
+  "upstream_spvt_model_sha256": "dfe8dfadfca0991fea90207ebc2ec075f789617ef1e7ca5444451c04a43990ac",
+  "scope": "task-adapted interface comparison; no source edits or transferred safety certificate"
+}

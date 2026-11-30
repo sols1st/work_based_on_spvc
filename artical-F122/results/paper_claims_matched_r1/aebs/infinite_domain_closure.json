@@ -1,0 +1,22 @@
+{
+  "claim": "Under the unclipped source law, staying in the declared domain indefinitely has probability zero for any controller.",
+  "proof": "As long as in domain v>=0, each d noise <= -r/2 decreases d by >=r/2. A sufficiently long consecutive block forces exit. Independent blocks have positive probability 4^-m and eventually one occurs almost surely.",
+  "cases": {
+    "0.01": {
+      "block_steps": 201,
+      "per_step_probability": 0.25,
+      "persistent_in_domain_probability": 0.0
+    },
+    "0.03": {
+      "block_steps": 67,
+      "per_step_probability": 0.25,
+      "persistent_in_domain_probability": 0.0
+    },
+    "0.05": {
+      "block_steps": 41,
+      "per_step_probability": 0.25,
+      "persistent_in_domain_probability": 0.0
+    }
+  },
+  "scope": "does not assess safety after exit; the source has not assigned a post-exit closed-domain model"
+}

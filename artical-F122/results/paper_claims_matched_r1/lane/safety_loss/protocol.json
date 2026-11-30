@@ -1,0 +1,19 @@
+{
+  "arm": "safety_loss",
+  "horizon": 200,
+  "dt": 0.05,
+  "camera": "shared live straight-road renderer",
+  "test": {
+    "seed": 202611300501,
+    "n": 100
+  },
+  "calibration": {
+    "seed": 202611300502,
+    "n": 199
+  },
+  "source": {
+    "native_checkpoint": "71bb2472575561427074066959aa0f3231c2116bea7d548879c8413c050dbeee"
+  },
+  "device": "cuda",
+  "evaluation_sha256": "e9753a8c831d597ecbb5cb739162fe186085ead3a971ddcd9cce52c13d705ac3"
+}

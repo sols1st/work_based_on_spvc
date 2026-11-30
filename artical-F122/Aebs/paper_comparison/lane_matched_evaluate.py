@@ -49,7 +49,7 @@ def metrics(states, actions):
     enters = (~unsafe[:, None]) & (future <= 5)
     return dict(unsafe=unsafe, rmse_cm=np.sqrt((states[:, 1:, 0] ** 2).mean(axis=1)),
                 strict_5cm=(~unsafe) & (post <= 5), strict_10cm=(~unsafe) & (post <= 10),
-                settled_s=np.where(enters.any(axis=1), enters.argmax(axis=1) * .05, 8.),
+                settled_s=np.where(enters.any(axis=1), enters.argmax(axis=1) * .05, actions.shape[1] * .05),
                 steering_change_deg=(30 * abs(np.diff(actions, axis=1))).mean(axis=1),
                 performance_score_cm=np.where(unsafe, np.inf, post))
 
@@ -114,14 +114,14 @@ class NativeCamera:
 
 
 @torch.inference_mode()
-def collect(camera, states, pool, workers, batch, label, output=None):
+def collect(camera, states, pool, workers, batch, label, output=None, *, horizon=160):
     records = []
     start = time.monotonic()
     for first in range(0, len(states), batch):
         x = torch.from_numpy(states[first:first+batch].copy())
         path = [x.numpy().copy()]
         us, gaps, residuals = [], [], []
-        for t in range(160):
+        for t in range(horizon):
             rgb = render_parallel(pool, x.numpy(), workers)
             u, gap, residual = camera(rgb, x)
             us.append(u.numpy())
@@ -130,7 +130,7 @@ def collect(camera, states, pool, workers, batch, label, output=None):
                 residuals.append(residual.numpy())
             x = plant(x, u)
             path.append(x.numpy())
-            if output is not None and first == 0 and t in (0, 40, 159):
+            if output is not None and first == 0 and t in (0, 40, horizon - 1):
                 Image.fromarray(rgb[0]).save(output / f'{label}_{t:03d}.png')
         xs = np.stack(path, axis=1)
         actions = np.stack(us, axis=1)

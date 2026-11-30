@@ -41,5 +41,6 @@ class Encoder:
     def __call__(self,images):
         x=torch.tensor(np.asarray(images),device=self.device).float().permute(0,3,1,2)/255.
         tok=self.model.backbone.forward_features(self.model.preprocess(x))['x_norm_patchtokens']
-        grid=tok.transpose(1,2).reshape(len(x),384,16,16)
+        # Materialize the channel layout before pooling; MPS can misread the strided grid.
+        grid=tok.transpose(1,2).reshape(len(x),384,16,16).contiguous()
         return F.adaptive_avg_pool2d(grid,(4,4)).flatten(1).cpu()

@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "method": "global sufficient inequalities for structured neural barrier; numerical scalar checks",
+  "radius": 0.13008715773502555,
+  "coefficients": [
+    0.19517535530310534,
+    0.054105207768838384,
+    0.025394633333215257,
+    1.018306874486942
+  ],
+  "initial_upper": 0.0,
+  "unsafe_lower_by_separation": 20,
+  "horizon_if_tube_holds": "until absorbing stop, including all later sampled states",
+  "domain": "0<=v<=2.6, |delta|<=0.07, kappa in {-0.02,+0.02}",
+  "checks": {
+    "finite_radius": true,
+    "brake_floor_guard_slack_m": 1.0898256845299485,
+    "lateral_step_slack": 0.006316460326604767,
+    "yaw_and_steering_step_slack": 0.002811504273702317,
+    "obstacle_progress_step_slack": 0.005135648549758454,
+    "forward_progress_cosine": 0.9820042351172703,
+    "steering_weight": 0.025394633333215257,
+    "body_lane_slack_m": 0.06579035898636325,
+    "body_station_slack_m": 0.08565781381988846,
+    "initial_level_slack": 1.0,
+    "braking_reserve_support": 0.2799999999999998,
+    "minimum_frenet_denominator": 0.952071501606854
+  },
+  "outward_rounded": false,
+  "continuous_time_collision_claim": false,
+  "calibration_sha256": "34c034c04b4934521fabdc7fb51b2511d940a8e09054c6bd414931a6293dfec4",
+  "policy_contract": "original certified actor structure"
+}

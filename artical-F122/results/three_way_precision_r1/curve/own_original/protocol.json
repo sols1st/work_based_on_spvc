@@ -1,0 +1,38 @@
+{
+  "policy": "own_original",
+  "calibration_seed": 202611300451,
+  "test_seed": 202611300452,
+  "calibration_count": 199,
+  "test_count": 200,
+  "initial_lo": [
+    -0.08,
+    -0.028,
+    5.3,
+    2.1,
+    -0.035
+  ],
+  "initial_hi": [
+    0.08,
+    0.028,
+    5.9,
+    2.4,
+    0.035
+  ],
+  "stopping_target_m": 4.0,
+  "horizons": 14,
+  "curvatures": [
+    -0.02,
+    0.02
+  ],
+  "checkpoints": {
+    "actor.pt": "9015d427fed9be1b3e584c031bad54bcb032964c98aca812504ac6b380e15ccf",
+    "neural.pt": "b5ea7a996965b652bde00dd2086a69905f5f57a43bea71027ea373a839a906a0",
+    "pca.pt": "a5d0768109aad4529a4933838fd62b902ec8ff9034f5ef18543ad6b48beaa692",
+    "barrier.pt": "de6c1992dfab0dc63d264aab971ad34db6b5fbf5e2c75dede80a1356e7586421"
+  },
+  "script": "d43a4b431c4bbfa0eb7bc428d9cee7c1a7d6015622052749c34807c34c5d8795",
+  "backbone": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+  "device": "cpu",
+  "brake_floor": 1.2,
+  "steer_rate_limit": 0.16
+}

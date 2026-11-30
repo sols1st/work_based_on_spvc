@@ -1,0 +1,25 @@
+{
+  "task": "curve",
+  "method": "spvt",
+  "seed": 202611300421,
+  "train": 1920,
+  "development": 320,
+  "generator_epochs": 60,
+  "controller_epochs": 90,
+  "selected_epoch": 90,
+  "development_action_mse": 0.006685265805572271,
+  "gray_shape": [
+    8,
+    16
+  ],
+  "generator_loss": "conditional hinge GAN",
+  "head_epochs": 0,
+  "control_loss": "image teacher and final 45 epochs learning with generated action IBP gap",
+  "teacher": "same physical expert",
+  "sources": {
+    "results/curve_braking_5d_20261117/static.npz": "f57b6e194b7eb0098b3b816b0be0c7a3a666c04a7bf78117b34fbc4e1831982d"
+  },
+  "model_sha256": "8b8dc7230afe6b42fd02a42285227332342a835ac4ce9ae4769f1d0dad13f419",
+  "upstream_spvt_model_sha256": "dfe8dfadfca0991fea90207ebc2ec075f789617ef1e7ca5444451c04a43990ac",
+  "scope": "task-adapted interface comparison; no source edits or transferred safety certificate"
+}

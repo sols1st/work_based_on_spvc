@@ -1,0 +1,27 @@
+{
+  "task": "aebs",
+  "method": "spvt",
+  "seed": 202611300421,
+  "train": 14388,
+  "development": 2400,
+  "generator_epochs": 60,
+  "controller_epochs": 90,
+  "selected_epoch": 87,
+  "development_action_mse": 0.0002492363564670086,
+  "gray_shape": [
+    8,
+    16
+  ],
+  "generator_loss": "conditional hinge GAN",
+  "head_epochs": 0,
+  "control_loss": "image teacher and final 45 epochs learning with generated action IBP gap",
+  "teacher": "same initial PPO",
+  "sources": {
+    "results/aebs_matched_complete_20261125/manifest.npz": "8292b41219a241a7c3fd65b343d38d3a32ac5cdf931829759b5908d8f0f86e8a",
+    "results/aebs_matched_complete_20261125/data_protocol.json": "7b502c0ae59dd4e1d75333713489fe63677a69e4a5c5f0499882c1d1ebc5db70",
+    "results/aebs_matched_complete_20261125/upstream/Aebs/controller/best_model/best_model.zip": "f168a27661e7146485449f06317080537bcd099a7c3a7b83cee81472d00143fa"
+  },
+  "model_sha256": "ca3f9bc6e978d6d2d20287af96499d1da7821478dbf281bdd737231501d760de",
+  "upstream_spvt_model_sha256": "dfe8dfadfca0991fea90207ebc2ec075f789617ef1e7ca5444451c04a43990ac",
+  "scope": "task-adapted interface comparison; no source edits or transferred safety certificate"
+}

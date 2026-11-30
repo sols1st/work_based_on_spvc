@@ -1,0 +1,39 @@
+{
+  "paired_initial_and_appearance": true,
+  "blind_trajectories": 5000,
+  "equal_nominal_coverage_target": 0.95,
+  "same_rank": {
+    "ours": {
+      "n_calibration": 499,
+      "rank": 475,
+      "q_m": 0.1466515353658906,
+      "blind_covered": 4755
+    },
+    "spvc": {
+      "n_calibration": 499,
+      "rank": 475,
+      "q_m": 3.132372343273346,
+      "blind_covered": 4858
+    }
+  },
+  "fixed_audited_halfwidth_m": 0.1499270380791131,
+  "fixed_audited_halfwidth": {
+    "ours": {
+      "covered": 4824,
+      "unsafe_within": 0
+    },
+    "spvc": {
+      "covered": 0,
+      "unsafe_within": 0
+    }
+  },
+  "halfwidth_reduction": 0.9531819594561229,
+  "sources": {
+    "journal_nov29/aebs_shared/summary.json": "335c85b61e87353ee402ffc8f15ce5d26f3c77629a3397c02849889f8e0ec3e4",
+    "paper_claims_matched_r1/fresh_camera/interval_audit.json": "fad103952f1e138d2daf601b6bb0553fb8fc60fd74e30c4ca6a709f44ff83bce",
+    "paper_claims_matched_r1/fresh_camera/ours.npz": "edcba46d449dbeb9d61dd3ce2c48f35341abd4a21557331625138479ae87141c",
+    "aebs_matched_complete_20261125/evaluation/clean__ours__calibration.npz": "497621fc9efba2bc1f65dd4c99ccfda2d41a0459fe1bdcd1659b4342f38e145b",
+    "paper_claims_matched_r1/fresh_camera/spvc.npz": "d200ee7e4d65409bf43597894659ee9de7e5eab62b421d63e4c1911ebe390313",
+    "aebs_matched_complete_20261125/evaluation/clean__spvc__calibration.npz": "70cb3418f3caf496dc9ee3369991037a59bf89a1a7f3a08e8bfb487a23b16ef5"
+  }
+}

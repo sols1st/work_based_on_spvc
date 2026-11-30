@@ -1,0 +1,230 @@
+{
+  "source_01": {
+    "spvc_source_reproduction": {
+      "n": 10000,
+      "inside_and_safe": 0,
+      "first_exit": 10000,
+      "unsafe_before_exit": 0,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.0,
+        1.0
+      ],
+      "safe_without_exit_upper_95": 0.00029952835977661195,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "spvc_24k": {
+      "n": 10000,
+      "inside_and_safe": 568,
+      "first_exit": 9432,
+      "unsafe_before_exit": 0,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.05234307220028339,
+        1.0
+      ],
+      "safe_without_exit_upper_95": 0.060753816798958214,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "ours": {
+      "n": 10000,
+      "inside_and_safe": 1041,
+      "first_exit": 8959,
+      "unsafe_before_exit": 0,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.09818038116920054,
+        1.0
+      ],
+      "safe_without_exit_upper_95": 0.10925884608117453,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    }
+  },
+  "clipped_01": {
+    "spvc_source_reproduction": {
+      "n": 10000,
+      "inside_and_safe": 2,
+      "first_exit": 0,
+      "unsafe_before_exit": 9998,
+      "finite_horizon_safety_bounds_confidence_95": [
+        2.422184564042985e-05,
+        0.0007222800577237158
+      ],
+      "safe_without_exit_upper_95": 0.0006294441486871455,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "spvc_24k": {
+      "n": 10000,
+      "inside_and_safe": 10000,
+      "first_exit": 0,
+      "unsafe_before_exit": 0,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.9996311800853812,
+        1.0
+      ],
+      "safe_without_exit_upper_95": 1.0,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "ours": {
+      "n": 10000,
+      "inside_and_safe": 10000,
+      "first_exit": 0,
+      "unsafe_before_exit": 0,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.9996311800853812,
+        1.0
+      ],
+      "safe_without_exit_upper_95": 1.0,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    }
+  },
+  "source_03": {
+    "spvc_source_reproduction": {
+      "n": 10000,
+      "inside_and_safe": 0,
+      "first_exit": 10000,
+      "unsafe_before_exit": 0,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.0,
+        1.0
+      ],
+      "safe_without_exit_upper_95": 0.00029952835977661195,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "spvc_24k": {
+      "n": 10000,
+      "inside_and_safe": 80,
+      "first_exit": 9502,
+      "unsafe_before_exit": 418,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.006348452063499641,
+        0.9620385319846708
+      ],
+      "safe_without_exit_upper_95": 0.009627115812045466,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "ours": {
+      "n": 10000,
+      "inside_and_safe": 221,
+      "first_exit": 8998,
+      "unsafe_before_exit": 781,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.019308520558553255,
+        0.9270857165009517
+      ],
+      "safe_without_exit_upper_95": 0.024673954784187047,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    }
+  },
+  "clipped_03": {
+    "spvc_source_reproduction": {
+      "n": 10000,
+      "inside_and_safe": 0,
+      "first_exit": 0,
+      "unsafe_before_exit": 10000,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.0,
+        0.0003688199146187622
+      ],
+      "safe_without_exit_upper_95": 0.00029952835977661195,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "spvc_24k": {
+      "n": 10000,
+      "inside_and_safe": 9034,
+      "first_exit": 0,
+      "unsafe_before_exit": 966,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.8974419685294507,
+        0.9091218893677478
+      ],
+      "safe_without_exit_upper_95": 0.9082217951304047,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "ours": {
+      "n": 10000,
+      "inside_and_safe": 8799,
+      "first_exit": 0,
+      "unsafe_before_exit": 1201,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.8733677217636091,
+        0.8862101203457379
+      ],
+      "safe_without_exit_upper_95": 0.8852148049012336,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    }
+  },
+  "source_05": {
+    "spvc_source_reproduction": {
+      "n": 10000,
+      "inside_and_safe": 0,
+      "first_exit": 10000,
+      "unsafe_before_exit": 0,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.0,
+        1.0
+      ],
+      "safe_without_exit_upper_95": 0.00029952835977661195,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "spvc_24k": {
+      "n": 10000,
+      "inside_and_safe": 21,
+      "first_exit": 8321,
+      "unsafe_before_exit": 1658,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.0013003884742225549,
+        0.8414410201286486
+      ],
+      "safe_without_exit_upper_95": 0.003022646902952879,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "ours": {
+      "n": 10000,
+      "inside_and_safe": 44,
+      "first_exit": 6631,
+      "unsafe_before_exit": 3325,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.0031988124965115087,
+        0.6767336917264921
+      ],
+      "safe_without_exit_upper_95": 0.005653704951913849,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    }
+  },
+  "clipped_05": {
+    "spvc_source_reproduction": {
+      "n": 10000,
+      "inside_and_safe": 0,
+      "first_exit": 0,
+      "unsafe_before_exit": 10000,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.0,
+        0.0003688199146187622
+      ],
+      "safe_without_exit_upper_95": 0.00029952835977661195,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "spvc_24k": {
+      "n": 10000,
+      "inside_and_safe": 1959,
+      "first_exit": 0,
+      "unsafe_before_exit": 8041,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.18816047236693295,
+        0.20381703022448716
+      ],
+      "safe_without_exit_upper_95": 0.20254348442662473,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    },
+    "ours": {
+      "n": 10000,
+      "inside_and_safe": 1639,
+      "first_exit": 0,
+      "unsafe_before_exit": 8361,
+      "finite_horizon_safety_bounds_confidence_95": [
+        0.15669316551711127,
+        0.1713031342264467
+      ],
+      "safe_without_exit_upper_95": 0.1701112482461952,
+      "verified_meaning": "lower treats exits as failures, upper allows all exits to remain safe"
+    }
+  }
+}

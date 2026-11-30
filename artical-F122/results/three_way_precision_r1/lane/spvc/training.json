@@ -1,0 +1,36 @@
+{
+  "task": "lane",
+  "method": "spvc",
+  "seed": 202611300421,
+  "train": 20000,
+  "development": 2000,
+  "generator_epochs": 120,
+  "controller_epochs": 90,
+  "selected_epoch": 85,
+  "development_action_mse": 0.0005299790063872933,
+  "gray_shape": [
+    32,
+    32
+  ],
+  "generator_loss": "pixel MSE",
+  "head_epochs": 60,
+  "control_loss": "state teacher with generated-observation expected imitation penalty",
+  "teacher": "same PID",
+  "sources": {
+    "results/lane_matched_complete_20261125/bank/train.npz": "4de144e29d11d2f378aa274fc8f658b20de5d650743bba5225ce11cb51ea39ac",
+    "results/lane_matched_complete_20261125/bank/development.npz": "2e8ab7c349e8bc72de280b68789e78a229fcc5e696be472f9a3ae4ea279a893f"
+  },
+  "lane_bank_reconstruction": {
+    "train": {
+      "nonidentical_rgb": 6086,
+      "max_gray16_level_delta": 1
+    },
+    "development": {
+      "nonidentical_rgb": 610,
+      "max_gray16_level_delta": 1
+    }
+  },
+  "model_sha256": "abaf433a8cc460857c4f9a864489955b0f1e4a14d8a8edce1529e7a56a61aa27",
+  "upstream_spvt_model_sha256": "dfe8dfadfca0991fea90207ebc2ec075f789617ef1e7ca5444451c04a43990ac",
+  "scope": "task-adapted interface comparison; no source edits or transferred safety certificate"
+}

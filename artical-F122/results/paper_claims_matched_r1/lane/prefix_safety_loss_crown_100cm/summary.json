@@ -1,0 +1,61 @@
+{
+  "arm": "safety_loss",
+  "method": "crown",
+  "radius": null,
+  "error_splits": null,
+  "lateral_limit_cm": 100.0,
+  "steps": [
+    {
+      "horizon": 5,
+      "certified": 2000,
+      "n": 2000,
+      "lower": 0.9696319269045848,
+      "simultaneous_lower": 0.9624673821750692
+    },
+    {
+      "horizon": 10,
+      "certified": 2000,
+      "n": 2000,
+      "lower": 0.9696319269045848,
+      "simultaneous_lower": 0.9624673821750692
+    },
+    {
+      "horizon": 20,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 40,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 80,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 160,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 200,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    }
+  ],
+  "elapsed_s": 120.0803939551115,
+  "model_sha256": "71bb2472575561427074066959aa0f3231c2116bea7d548879c8413c050dbeee",
+  "scope": "numerical reachable enclosure; conditional on stated perturbation set; no outward rounding"
+}

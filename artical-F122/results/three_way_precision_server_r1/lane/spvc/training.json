@@ -1,0 +1,28 @@
+{
+  "task": "lane",
+  "method": "spvc",
+  "seed": 202611300421,
+  "train": 20000,
+  "development": 2000,
+  "generator_epochs": 120,
+  "controller_epochs": 90,
+  "selected_epoch": 90,
+  "development_action_mse": 0.0006142649799585342,
+  "gray_shape": [
+    32,
+    32
+  ],
+  "generator_loss": "pixel MSE",
+  "head_epochs": 60,
+  "control_loss": "state teacher with generated-observation expected imitation penalty",
+  "teacher": "same PID",
+  "sources": {
+    "results/lane_matched_complete_20261125/bank/train.npz": "4de144e29d11d2f378aa274fc8f658b20de5d650743bba5225ce11cb51ea39ac",
+    "results/lane_matched_complete_20261125/bank/train_rgb.npy": "de3514d5d523617eae632db1b152819e3c44e97711bcf13379374b797113decc",
+    "results/lane_matched_complete_20261125/bank/development.npz": "2e8ab7c349e8bc72de280b68789e78a229fcc5e696be472f9a3ae4ea279a893f",
+    "results/lane_matched_complete_20261125/bank/development_rgb.npy": "b07173731e5306097912ffd6608012f96ac6496d66c86bd60b980ff49e532c7d"
+  },
+  "model_sha256": "95401dd7011d0df76b234d7218ec2a895fab917a51590cbe648f4caff2d1c481",
+  "upstream_spvt_model_sha256": "dfe8dfadfca0991fea90207ebc2ec075f789617ef1e7ca5444451c04a43990ac",
+  "scope": "task-adapted interface comparison; no source edits or transferred safety certificate"
+}
