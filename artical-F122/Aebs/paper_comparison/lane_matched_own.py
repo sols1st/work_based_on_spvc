@@ -45,7 +45,7 @@ def get_actions(actor, x):
     return actor(torch.cat([x, torch.zeros_like(x[:, :1])], dim=1)).flatten()
 
 
-def rollout_cost(actor, state, errors):
+def rollout_cost(actor, state, errors, smooth_weight=.05):
     total = state.new_zeros(len(state))
     previous = None
     for error in errors.unbind(1):
@@ -56,7 +56,7 @@ def rollout_cost(actor, state, errors):
         total = total + (.85 * state[:, 0] / .10).square() + .2 * (.30 * state[:, 1] / .05).square()
         total = total + .01 * (u / .10).square()
         if previous is not None:
-            total = total + .05 * ((u - previous) / .05).square()
+            total = total + smooth_weight * ((u - previous) / .05).square()
         total = total + 25 * (state.abs() - state.new_tensor([.8 / .85, 1.])).relu().square().sum(1)
         previous = u
     return total / errors.shape[1] + (.85 * state[:, 0] / .10).square()

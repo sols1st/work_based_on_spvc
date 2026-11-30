@@ -1,7 +1,7 @@
 """Batched offline AEBS rollouts with the existing terminal-event contract.
 
-No reward or success criteria are changed. Nearest-image replay is explicitly
-separate from nominal observations and does not emulate live CARLA rendering.
+The default terminal rule follows the original AEBS task. Nearest-image replay
+is separate from nominal observations and does not emulate live CARLA rendering.
 """
 from collections import Counter
 import numpy as np
@@ -23,8 +23,8 @@ def random_initial(count, seed):
 
 @torch.no_grad()
 def rollout(policy, scale, initial=None, distances=None, observations=None,
-            max_steps=400, record_trajectories=False, monitor=None):
-    """States use physical metres and m/s; controller sees observation + speed."""
+            max_steps=400, record_trajectories=False, monitor=None, terminal_rule=None):
+    """Use metres and m/s. An optional terminal rule receives (row, distance, speed)."""
     initial = initial_grid() if initial is None else np.asarray(initial,dtype=np.float64)
     if initial.ndim != 2 or initial.shape[1] != 2 or not len(initial) or not np.isfinite(initial).all():
         raise ValueError('finite nonempty [N,2] initial states required')
@@ -74,7 +74,8 @@ def rollout(policy, scale, initial=None, distances=None, observations=None,
         steps[active] += 1
         rewards = 2*(d-d_next)-.001
         for j,i in enumerate(active):
-            outcome = classify_terminal_outcome(d_next[j],v_next[j])
+            outcome = (classify_terminal_outcome(d_next[j],v_next[j]) if terminal_rule is None
+                       else terminal_rule(i,d_next[j],v_next[j]))
             if outcome == 'success':
                 rewards[j] += 2.
             elif outcome == 'unsafe':

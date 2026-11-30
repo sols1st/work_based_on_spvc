@@ -66,7 +66,7 @@ def own_audit(experiment):
                barrier_sha256=sha(barrier), calibration_sha256=sha(cal)))
 
 
-def native(experiment):
+def native(experiment, evaluation_dir=None, output_dir=None):
     root = (experiment/'native').resolve()
     sys.path[:0] = [str(root),str(root/'spvt')]
     from model.model import get_model
@@ -74,9 +74,10 @@ def native(experiment):
     from auto_LiRPA import BoundedTensor
     from auto_LiRPA.perturbations import PerturbationLpNorm
 
-    output = experiment/'native_certificate'
+    output = output_dir or experiment/'native_certificate'
     output.mkdir(exist_ok=False)
-    selection = read(experiment/'evaluation_native/native_selection.json')['selected']
+    evaluation_dir = evaluation_dir or experiment/'evaluation_native'
+    selection = read(evaluation_dir/'native_selection.json')['selected']
     checkpoint = Path(selection['path'])
     assert sha(checkpoint)==selection['sha256']
     model = get_model()
@@ -93,7 +94,7 @@ def native(experiment):
         lower, upper = l.flatten().clamp(-1,1), u.flatten().clamp(-1,1)
         return lower,upper
 
-    archive = dict(np.load(experiment/'evaluation_native/spvt_test.npz'))
+    archive = dict(np.load(evaluation_dir/'spvt_test.npz'))
     initial = torch.from_numpy(archive['states'][:,0].copy())
     prefix = np.zeros(len(initial),dtype=int)
     first_contains = []

@@ -9,10 +9,10 @@ from Aebs.lane_keeping.renderer import RoadRenderer, Camera, Face, _shade
 
 
 class StaticRoadCamera(RoadRenderer):
-    def __init__(self):
+    def __init__(self, curvature=0.):
         super().__init__(192,192)
         self.faces=None
-        super().render([0.,0.],0.,lighting=1.,occluder=False,camera_lateral=0.,camera_height=1.25,blur=0.,noise=0.)
+        super().render([0.,0.],curvature,lighting=1.,occluder=False,camera_lateral=0.,camera_height=1.25,blur=0.,noise=0.)
 
     def _paint(self,faces,camera):
         if self.faces is None:

@@ -1,0 +1,90 @@
+{
+  "selected": {
+    "n": 64,
+    "safe": 64,
+    "strict_5cm": 7,
+    "strict_10cm": 13,
+    "rmse_cm": 17.312454223632812,
+    "settled_s": 6.93359375,
+    "mean_step_deg": 0.4910089373588562,
+    "p95_step_deg": 1.3858312368392944,
+    "thresholds": {},
+    "epoch": 80,
+    "path": "/root/work_based_on_spvc/artical-F122/results/journal_lane_20261129/native/spvt/logs/matched/ckpts/checkpoint_epoch_80.pth",
+    "sha256": "71bb2472575561427074066959aa0f3231c2116bea7d548879c8413c050dbeee"
+  },
+  "candidates": [
+    {
+      "n": 64,
+      "safe": 64,
+      "strict_5cm": 0,
+      "strict_10cm": 0,
+      "rmse_cm": 22.53592872619629,
+      "settled_s": 7.90625,
+      "mean_step_deg": 1.3101862668991089,
+      "p95_step_deg": 3.5209020376205444,
+      "thresholds": {},
+      "epoch": 20,
+      "path": "/root/work_based_on_spvc/artical-F122/results/journal_lane_20261129/native/spvt/logs/matched/ckpts/checkpoint_epoch_20.pth",
+      "sha256": "4b53141bf739ebfb2e1362be162e05495be3b62a091a038bc38b66bde2e26a5e"
+    },
+    {
+      "n": 64,
+      "safe": 64,
+      "strict_5cm": 0,
+      "strict_10cm": 0,
+      "rmse_cm": 24.7043399810791,
+      "settled_s": 8.0,
+      "mean_step_deg": 1.2719295024871826,
+      "p95_step_deg": 3.7985775470733643,
+      "thresholds": {},
+      "epoch": 40,
+      "path": "/root/work_based_on_spvc/artical-F122/results/journal_lane_20261129/native/spvt/logs/matched/ckpts/checkpoint_epoch_40.pth",
+      "sha256": "bccbbb1489371f0494097c9af7305c87d09d49e5bd1254c3a388096cf2629178"
+    },
+    {
+      "n": 64,
+      "safe": 64,
+      "strict_5cm": 0,
+      "strict_10cm": 0,
+      "rmse_cm": 19.36037826538086,
+      "settled_s": 7.83671875,
+      "mean_step_deg": 0.4045838713645935,
+      "p95_step_deg": 1.2421968877315521,
+      "thresholds": {},
+      "epoch": 60,
+      "path": "/root/work_based_on_spvc/artical-F122/results/journal_lane_20261129/native/spvt/logs/matched/ckpts/checkpoint_epoch_60.pth",
+      "sha256": "861ce2e45032194f3ca0446f03fa80b117740519e7657a331f5448fd9b312b3d"
+    },
+    {
+      "n": 64,
+      "safe": 64,
+      "strict_5cm": 7,
+      "strict_10cm": 13,
+      "rmse_cm": 17.312454223632812,
+      "settled_s": 6.93359375,
+      "mean_step_deg": 0.4910089373588562,
+      "p95_step_deg": 1.3858312368392944,
+      "thresholds": {},
+      "epoch": 80,
+      "path": "/root/work_based_on_spvc/artical-F122/results/journal_lane_20261129/native/spvt/logs/matched/ckpts/checkpoint_epoch_80.pth",
+      "sha256": "71bb2472575561427074066959aa0f3231c2116bea7d548879c8413c050dbeee"
+    },
+    {
+      "n": 64,
+      "safe": 64,
+      "strict_5cm": 0,
+      "strict_10cm": 0,
+      "rmse_cm": 22.588756561279297,
+      "settled_s": 8.0,
+      "mean_step_deg": 0.8408519625663757,
+      "p95_step_deg": 2.4932496547698975,
+      "thresholds": {},
+      "epoch": 100,
+      "path": "/root/work_based_on_spvc/artical-F122/results/journal_lane_20261129/native/spvt/logs/matched/ckpts/checkpoint_epoch_100.pth",
+      "sha256": "9a475072b97b3350ced33b29264496e1ec9038168e612ac559844aa5e04669bd"
+    }
+  ],
+  "criterion": "64 disjoint live RGB development episodes, maximize safe then minimize lateral RMSE",
+  "exact_native_plant_check_cases": 512
+}

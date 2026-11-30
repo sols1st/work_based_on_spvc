@@ -134,7 +134,7 @@ def front(output, upstream, device):
         original_sources=sources(root)))
 
 
-def train(output, epochs, device):
+def train(output, epochs, device, buffer_criteria='bound_gap'):
     root = (output / 'native').resolve()
     front_log = json.loads((root/'front_training.json').read_text())
     assert front_log['original_sources'] == sources(root)
@@ -142,11 +142,14 @@ def train(output, epochs, device):
     sys.path[:0] = [str(root), str(root/'spvt')]
     sys.argv = [str(root/'train.py'), '--num_epochs', str(epochs), '--batch_size', '256',
                 '--bound_method', 'IBP', '--seed', '261', '--device', device,
+                '--buffer_criteria', buffer_criteria,
                 '--gen_ckpt', str(root/'generator.pth'), '--control_ckpt', str(root/'anchor.pth'),
                 '--run_id', 'logs/matched', '--tb_path', 'logs/matched/runs', '--ckpt_path', 'logs/matched/ckpts']
     from spvt.args import get_args
     from train import train as upstream_train
     config = get_args()
+    if buffer_criteria == 'safety_loss' and config.lambda_safety <= 0:
+        raise RuntimeError('SPVT safety-loss mode has zero weight')
     start = time.monotonic()
     args_dict = copy.deepcopy(vars(config))
     upstream_train(config)
@@ -165,6 +168,7 @@ if __name__ == '__main__':
     p.add_argument('--epochs', type=int, default=100)
     p.add_argument('--device', default='cuda')
     p.add_argument('--threads', type=int, default=2)
+    p.add_argument('--buffer-criteria', choices=['bound_gap', 'safety_loss'], default='bound_gap')
     a = p.parse_args()
     random.seed(261)
     np.random.seed(261)
@@ -173,4 +177,4 @@ if __name__ == '__main__':
     if a.phase == 'front':
         front(a.output, a.upstream, a.device)
     else:
-        train(a.output, a.epochs, a.device)
+        train(a.output, a.epochs, a.device, a.buffer_criteria)

@@ -1,0 +1,174 @@
+{
+  "regions": {
+    "initial": {
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "unsafe": {
+      "lower": 25.045815361912332,
+      "upper": 32.78809726108291
+    }
+  },
+  "region_pass": true,
+  "checked_cells": 52368,
+  "proved_cells": 26812,
+  "threshold_excluded_cells": 1420,
+  "actual_witnesses": 0,
+  "unresolved_cells": 0,
+  "continuous_state_numerical_interval_pass": true,
+  "guarantee_scope": "stopped AEBS, all live d in (6,16], v in (1e-6,3], conditional on observation-tube support",
+  "observation_model": "tube",
+  "expectation_support_assumption_established": false,
+  "full_image_certificate": false,
+  "floating_point_formal_proof": false,
+  "arithmetic": "float64 mathematical-network interval model; no outward rounding",
+  "source_policy_sha256": "5f336873d0805edf09f68867abc48003cba32433faedef5c91b208a3a30bcb2f",
+  "source_sbc_sha256": "d18d2965b4886d11058e8b70fc781200a580396d7f6ca075275be6f5b4284f94",
+  "source_contract_sha256": "aaea92e9ae8766ead77154ff027f6a6e206e25fd314b1c44291acfc0f1493078",
+  "verifier_sha256": "7b87df96982c99c60211d916ed25e24381c13f6f1cabf3bce56630c3131dc99f",
+  "actor_subdivisions": 32,
+  "successor_subdivisions": 16,
+  "actor_bound_method": "affine",
+  "stop_on_witness": true,
+  "envelope_units": "m",
+  "envelope_radius_at_10m": 0.1499270380791131,
+  "witness_meaning": "positive drift for this SBC, not an unsafe rollout or impossibility of another SBC",
+  "history": [
+    {
+      "depth": 0,
+      "checked": 4096,
+      "passed": 2466,
+      "threshold_excluded": 1200,
+      "actual_witnesses": 0,
+      "unresolved": 430,
+      "seconds": 5.7419518562965095
+    },
+    {
+      "depth": 1,
+      "checked": 4956,
+      "passed": 2584,
+      "threshold_excluded": 1224,
+      "actual_witnesses": 0,
+      "unresolved": 718,
+      "seconds": 6.935429078061134
+    },
+    {
+      "depth": 2,
+      "checked": 6392,
+      "passed": 2851,
+      "threshold_excluded": 1270,
+      "actual_witnesses": 0,
+      "unresolved": 1123,
+      "seconds": 8.899866299238056
+    },
+    {
+      "depth": 3,
+      "checked": 8638,
+      "passed": 3047,
+      "threshold_excluded": 1329,
+      "actual_witnesses": 0,
+      "unresolved": 1991,
+      "seconds": 12.253577650990337
+    },
+    {
+      "depth": 4,
+      "checked": 12620,
+      "passed": 4143,
+      "threshold_excluded": 1403,
+      "actual_witnesses": 0,
+      "unresolved": 2812,
+      "seconds": 18.331949931103736
+    },
+    {
+      "depth": 5,
+      "checked": 18244,
+      "passed": 6085,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 3665,
+      "seconds": 26.881431716959924
+    },
+    {
+      "depth": 6,
+      "checked": 25574,
+      "passed": 9566,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 3849,
+      "seconds": 37.05520883901045
+    },
+    {
+      "depth": 7,
+      "checked": 33272,
+      "passed": 13750,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 3514,
+      "seconds": 47.60559693304822
+    },
+    {
+      "depth": 8,
+      "checked": 40300,
+      "passed": 18871,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 1907,
+      "seconds": 57.35449283430353
+    },
+    {
+      "depth": 9,
+      "checked": 44114,
+      "passed": 21077,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 1608,
+      "seconds": 62.6356914001517
+    },
+    {
+      "depth": 10,
+      "checked": 47330,
+      "passed": 23117,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 1176,
+      "seconds": 67.15927088120952
+    },
+    {
+      "depth": 11,
+      "checked": 49682,
+      "passed": 24607,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 862,
+      "seconds": 70.39307255810127
+    },
+    {
+      "depth": 12,
+      "checked": 51406,
+      "passed": 25936,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 395,
+      "seconds": 72.72044758312404
+    },
+    {
+      "depth": 13,
+      "checked": 52196,
+      "passed": 26640,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 86,
+      "seconds": 73.78888255124912
+    },
+    {
+      "depth": 14,
+      "checked": 52368,
+      "passed": 26812,
+      "threshold_excluded": 1420,
+      "actual_witnesses": 0,
+      "unresolved": 0,
+      "seconds": 74.00801868503913
+    }
+  ],
+  "witnesses": []
+}

@@ -1,0 +1,81 @@
+{
+  "arm": "uniform",
+  "extra_steering_rad": 0.02,
+  "contract": {
+    "width": [
+      0.1975637525320053,
+      0.1975637525320053
+    ],
+    "action": null
+  },
+  "score_rank": 190,
+  "n_cal": 199,
+  "n_test": 500,
+  "covered": 464,
+  "initial": {
+    "passed": true,
+    "unresolved": 0,
+    "bound": 0.0,
+    "partition_area_error": 0.0,
+    "history": [
+      {
+        "depth": 0,
+        "unresolved": 0,
+        "accepted": 256
+      }
+    ]
+  },
+  "unsafe": {
+    "passed": true,
+    "unresolved": 0,
+    "bound": 23.439317130785266,
+    "partition_area_error": 0.0,
+    "history": [
+      {
+        "depth": 0,
+        "unresolved": 0,
+        "accepted": 1024
+      }
+    ]
+  },
+  "audit": {
+    "status": "witness",
+    "checked": 2028,
+    "depth": 2,
+    "witness": {
+      "x": [
+        -0.6875,
+        0.7625
+      ],
+      "kappa": 0.0,
+      "error": [
+        -0.1975637525320053,
+        -0.1975637525320053
+      ],
+      "additive_action": 0.038197186342054885,
+      "action_difference": 0.6399921159756735,
+      "before": 0.9230808235549599,
+      "after": 1.4023005088754985,
+      "next_state": [
+        -0.6208058050732461,
+        0.8578191877855046
+      ]
+    }
+  },
+  "seconds": 1.9541921121999621,
+  "config": {
+    "grid": 40,
+    "max_depth": 19,
+    "max_pending": 250000,
+    "error_subdivisions": 4,
+    "invariant_level": 1.0
+  },
+  "bindings": {
+    "results/lane_matched_complete_20261125/own_certificate_repair_v1/actor_r3/actor.pt": "9362e69a274d4708ffcbb25970573822d7ea3b17cce8df92ef1b73a3f59f907e",
+    "results/lane_matched_complete_20261125/own_certificate_repair_v1/barrier_r8_q20/sbc.pt": "abdcda6bcee8989e3ecd1822a16ab0f7bd82c5b54524464a04745aefd341f495",
+    "results/lane_matched_complete_20261125/own_certificate_repair_v1/evaluation_r3/own_calibration.npz": "a0b7a216bd8f5657c0bc04ee623d3180419adcd7d6610473988e94c52068137f",
+    "results/lane_matched_complete_20261125/own_certificate_repair_verified/fresh_paired/own_repaired_calibration.npz": "f5b89ea73b2861baa2af8e9aee5e6728498d1d3f0fc436760850dd4c972d32e0",
+    "results/lane_matched_complete_20261125/own_certificate_repair_verified/fresh_paired/own_repaired_test.npz": "c47532aec1b4bdb9487f3d0f42b620b00aff9c545b931e604a4b0087e7d6c2d2"
+  },
+  "scope": "numerical sublevel check for allowed visual residuals and additive bounded steering perturbation; CP trajectories evaluated without actuator perturbation"
+}

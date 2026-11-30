@@ -51,7 +51,7 @@ def next_upper(actor,barrier,l,h,kappa,contract,extra,splits):
     return following
 
 
-def find_witness(actor,barrier,x,kappa,contract,extra):
+def find_witness(actor,barrier,x,kappa,contract,extra,invariant_level=None):
     if not len(x):
         return None
     curve=x.new_full((len(x),1),kappa/core.KAPPA_SCALE)
@@ -68,7 +68,9 @@ def find_witness(actor,barrier,x,kappa,contract,extra):
                 actual=(observed+delta).clamp(-1,1)[:,None]
                 nxt,_=dynamics_bounds(x,x,actual,actual,kappa)
                 after=barrier(nxt).flatten()
-                bad=allowed & (before<=20) & (after-before>1e-8)
+                level=20 if invariant_level is None else invariant_level
+                reference=before if invariant_level is None else invariant_level
+                bad=allowed & (before<=level) & (after-reference>1e-8)
                 if bad.any():
                     index=int(bad.nonzero()[0])
                     return dict(x=x[index].tolist(),kappa=kappa,error=eta.tolist(),additive_action=delta,
@@ -80,19 +82,21 @@ def find_witness(actor,barrier,x,kappa,contract,extra):
 @torch.inference_mode()
 def dynamic(actor,barrier,kappa,arm,extra,config):
     l,h=grid_boxes([-1,-1],[1,1],config['grid'])
+    invariant_level=config.get('invariant_level')
+    level=20 if invariant_level is None else invariant_level
     checked=0;area=0.
     for depth in range(config['max_depth']+1):
         ll=[];hh=[]
         for low,high in zip(l.split(512),h.split(512)):
             checked+=len(low)
             bl,_=bounds(barrier,low,high,'affine')
-            outside=bl>20
+            outside=bl>level
             area+=float((high-low).prod(1)[outside].sum())
             low,high,bl=low[~outside],high[~outside],bl[~outside]
             if not len(low):
                 continue
             upper=next_upper(actor,barrier,low,high,kappa,arm,extra,config['error_subdivisions'])
-            good=upper<=bl
+            good=upper<=(bl if invariant_level is None else invariant_level)
             area+=float((high-low).prod(1)[good].sum())
             ll.append(low[~good]);hh.append(high[~good])
         l=torch.cat(ll) if ll else l[:0]
@@ -103,7 +107,7 @@ def dynamic(actor,barrier,kappa,arm,extra,config):
         if len(l)==0:
             return dict(status='pass',checked=checked,depth=depth,unresolved=0,area_error=err)
         if depth%2==0:
-            witness=find_witness(actor,barrier,(l+h)/2,kappa,arm,extra)
+            witness=find_witness(actor,barrier,(l+h)/2,kappa,arm,extra,invariant_level)
             if witness:
                 return dict(status='witness',checked=checked,depth=depth,witness=witness)
         if len(l)>config['max_pending'] or depth==config['max_depth']:

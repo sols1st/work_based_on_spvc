@@ -60,7 +60,7 @@ def render_parallel(pool, x, workers):
 
 
 class OwnCamera:
-    def __init__(self, base, device):
+    def __init__(self, base, device, actor_path=None):
         from Aebs.dino_latent.backbone import FrozenDinoV2
         from .lane_matched_own import REPO, WEIGHTS
         self.device = device
@@ -68,7 +68,7 @@ class OwnCamera:
         assert self.head['format'] == 'lane_pooled_rgb_dino_vision_sls_v1'
         assert self.head['weights_sha256'] == sha(WEIGHTS)
         self.backbone = FrozenDinoV2(REPO, WEIGHTS, device)
-        self.actor = load_actor(base/'actor.pt').requires_grad_(False)
+        self.actor = load_actor(actor_path or base/'actor.pt').requires_grad_(False)
         self.cache = OrderedDict()
 
     @torch.inference_mode()
@@ -175,7 +175,7 @@ def run_arm(name, camera, output, pool, workers, batch):
     write_json(output / f'{name}_summary.json', summarize(rows,q))
 
 
-def select_native(experiment, output, pool, workers, batch):
+def select_native(experiment, output, pool, workers, batch, epochs=(20,40,60,80,100)):
     root = (experiment/'native').resolve()
     sys.path[:0] = [str(root), str(root/'spvt')]
     from model.model import get_model
@@ -192,7 +192,7 @@ def select_native(experiment, output, pool, workers, batch):
     anchor.generator.load_state_dict(generator)
     anchor.controller.load_state_dict(torch.load(root/'anchor.pth',map_location='cpu'))
     selected, selection, winner = None, [], None
-    for epoch in (20,40,60,80,100):
+    for epoch in epochs:
         candidate = root / f'spvt/logs/matched/ckpts/checkpoint_epoch_{epoch}.pth'
         model = get_model()
         model.load_state_dict(torch.load(candidate, map_location='cpu', weights_only=False)['model_state_dict'])

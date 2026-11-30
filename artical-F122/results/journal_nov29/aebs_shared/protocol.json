@@ -1,0 +1,43 @@
+{
+  "sources": {
+    "results/aebs_matched_complete_20261125/evaluation/clean_static.npz": "de546a7f0ec70435d8ef8339c26df4d8cac9be429a76e70f75a3668465c3a858",
+    "results/aebs_matched_complete_20261125/last_verified.pt": "7ccf6fc40a7ee19419adebf39f2984fde80b82e0cbd41f38f4b61fb04222d0d6",
+    "results/aebs_matched_complete_20261125/own_synthesis/package/policy.pt": "5f336873d0805edf09f68867abc48003cba32433faedef5c91b208a3a30bcb2f",
+    "results/aebs_matched_complete_20261125/own_synthesis/package/observation.pt": "cc2e2a3a832afd44cb9d2f1435d2f9439852c6c39958e681c0bdc3d42c761316",
+    "results/aebs_matched_complete_20261125/upstream/Aebs/controller/best_model/best_model.zip": "f168a27661e7146485449f06317080537bcd099a7c3a7b83cee81472d00143fa",
+    "results/aebs_matched_complete_20261125/upstream/Aebs/controller/state_net_trained.pth": "79d35377a244dc5a76762a6f04b43e7abbb26c131f980cf3b3e59f364aa7b34d",
+    "results/aebs_matched_complete_20261125/upstream/Aebs/cGAN/mlp_supervised_ld4/mlp_supervised.pth": "1d08431b70b9df2d19b214833291eac25872ad49d86207cb7d52702a3bc166fd"
+  },
+  "scenario_seeds": [
+    2026112953,
+    2026112954
+  ],
+  "camera": "frozen CARLA holdout nearest-distance replay",
+  "shared_terminal_approach": true,
+  "terminal_feedback": "if estimated d <= 6.8 and v <= 0.5, track speed clip(0.9*(d_est-5.5),0,0.35)",
+  "dt": 0.05,
+  "horizon": 400,
+  "target_m": 5.5,
+  "settle_steps": 10,
+  "settle_speed_mps": 0.05,
+  "unsafe": "d < 5 or (d <= 6 and speed > 0.5)",
+  "native_adapter_max_error": 0.0,
+  "distance_edges_m": [
+    13.0,
+    14.0,
+    15.0,
+    15.5,
+    16.0
+  ],
+  "speed_edges_mps": [
+    1.5,
+    2.0,
+    2.5,
+    2.75,
+    3.0
+  ],
+  "calibration_per_cell": 40,
+  "test_per_cell": 80,
+  "scope": "continuation task; existing stopped-event certificate does not cover it",
+  "frame_cp": "one first frame per calibration episode; derived Bonferroni resolution limit only"
+}

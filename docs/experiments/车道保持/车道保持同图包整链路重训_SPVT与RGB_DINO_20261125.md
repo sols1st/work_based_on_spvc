@@ -6,6 +6,8 @@
 
 实验使用一组训练种子。生成器、我方视觉投影和控制器在本机训练，SPVT 原安全训练和两边的区间验证在服务器 CPU 执行。
 
+11 月 30 日在服务器完成了 SPVT 原生安全损失配置的 100 轮训练及 500 条配对盲测。两种 SPVT 配置、我方平顺性消融和弯道迁移结果见[汇报第 4 节](../../presentation/当前框架与SPVC_SPVT比较_汇报简版_20261123.md#journal-single-seed)。
+
 ## 1. 数据和任务
 
 | 用途 | 数量 | 用法 |
@@ -71,9 +73,27 @@ SPVT 在自己的 10 维潜变量盒下，500 个配对初态中有 **137** 个�
 
 动作偏差取真实相机动作减去本系统名义代理动作。任务半宽取第 2–8 秒的最大横偏，安全失败的校准轨迹记为无穷。
 
-我方屏障的初始集条件未通过，危险集条件未通过，并检测到 885 个逐点正漂移见证。95% 轨迹 CP 对应整轨观测误差的边际覆盖。 两边的数值验证均使用普通浮点区间运算。
+上面是 11 月 25 日原控制器的记录。初始集与危险集检查都有未决区间，另找到 885 个逐点正漂移见证。这个原控制器给出表中的 6.38 cm 和 393/500，但没有通过鲁棒屏障检查。两边的数值验证均使用普通浮点区间运算。
 
-## 5. 复现入口
+## 5. 11 月 26 日补充：修复后的同任务闭环与证书
+
+**怎么修复。** 保留原 RGB DINO 和二维视觉投影，恢复控制器与非负神经屏障之间的反馈。在开发用归一化半宽 0.20 下，继续微调转向策略，再以区间审计得到的待查状态修补屏障。最终策略和屏障的结构分别为 3→64→64→1 和 2→16→8→1。控制器仍然逐步直接输出转向。随后冻结这对权重，在与历史实验相同的车辆、相机、初态范围、160 步和任务判据下，另抽 199 条校准轨迹和 500 条配对盲测轨迹。对照使用 11 月 25 日选定的 SPVT 第 80 轮权重，三个策略分别按自己的当前状态逐帧渲染。
+
+**怎么证明。** 初态屏障的上界为 **0**，危险域下界为 **23.4393**。动态检查使用神经屏障的子水平集 $B(x)\le1$。对任意状态格，若能证明整格 $B(x)>1$，这格在不变集外。其余格检查在整盒允许误差下，下一步的屏障上界是否仍然不超过 1，未决的继续细分。这个条件允许分数在 1 以下小幅变化，同时保证从登记初态出发永远留在 $B\le1$，而危险状态要求 $B\ge20$。在新校准的 **$q=0.19756$** 下，审计到第 18 层全部闭合，**0 个见证、0 个未决**。该半宽对应横偏误差 **±16.79 cm**、航向误差 **±3.40°**。盲测中 **464/500** 条全程入界；这些轨迹适用包络内的数值安全结论。其余轨迹的安全来自闭环实测。95% 是可交换同协议轨迹的边际覆盖目标。
+
+[修复控制器配置](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate_repair_verified/package/actor_config.json) · [屏障配置](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate_repair_verified/package/barrier_config.json) · [同一修复权重的审计](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate_repair_verified/final_fresh_q/certificate.json)
+
+| 11 月 26 日同批盲测 | 全程未越界 | 横偏 RMSE（cm） | 第 2–8 秒持续 ±5 cm | 第 2–8 秒持续 ±10 cm | 每步平均转角变化（°） |
+|---|---:|---:|---:|---:|---:|
+| 我方原控制器，服务器复跑 | 500/500 | 6.88 | 59/500 | 500/500 | 2.95 |
+| **我方修复控制器，通过鲁棒检查** | **500/500** | **7.29** | **156/500** | **500/500** | **2.41** |
+| SPVT 第 80 轮检查点 | 500/500 | 10.88 | 119/500 | 225/500 | 0.59 |
+
+修复版比同批 SPVT 的全程横偏 RMSE 低 **33.0%**。逐轨迹配对差为 **−3.59 cm**，场景重采样的 95% 区间为 **[−3.87, −3.30] cm**。修复版持续 ±5 cm 的达标率比 SPVT 高 **7.4 个百分点**，SPVT 转向更平顺。这批中，修复相对我方原控制器增加了 **0.41 cm** 全程 RMSE，但持续 ±5 cm 从 **59 条提升至 156 条**，转向变化也减小。
+
+上表在同一服务器绘图环境下运行，两条我方策略均用 CUDA 做 DINO 读出。11 月 25 日我方的 393/500 使用 macOS 和 MPS。抽查 11 月 25 日记录的 96 个首帧，原 MPS 配置重现了原记录，同一批像素改用 CPU 推理后横偏读出平均相差约 **3.08 cm**。渲染环境的切换也改变了像素。因此修复前后的比较使用上表同一评估环境里的复跑数值，修复版的轨迹校准也绑定此服务器环境。[配对协议](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate_repair_verified/fresh_paired/protocol.json) · [指标与校准独立复算](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate_repair_verified/independent_recheck.json) · [首帧跨环境复核](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate_repair_verified/camera_backend_recheck.json)
+
+## 6. 复现入口
 
 - [共同 RGB 图包与划分](../../../artical-F122/Aebs/paper_comparison/lane_matched_data.py)
 - [SPVT 生成器、PID 初始化和原训练入口](../../../artical-F122/Aebs/paper_comparison/lane_matched_native.py)
@@ -83,4 +103,5 @@ SPVT 在自己的 10 维潜变量盒下，500 个配对初态中有 **137** 个�
 
 - [原始校准、逐轨迹成绩与独立复算](../../../artical-F122/results/lane_matched_complete_20261125/independent_recheck.json)
 - [我方最终鲁棒检查](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate/final/certificate.json) · [SPVT 可达验证](../../../artical-F122/results/lane_matched_complete_20261125/native_certificate/summary.json)
+- [11 月 26 日修复版配对评估脚本](../../../artical-F122/results/lane_matched_complete_20261125/own_certificate_repair_verified/run_paired.py) · [支持不变集检查的验证器](../../../artical-F122/Aebs/lane_keeping/verify_learned.py)
 - [SPVT 原论文](<../../references/Learning Vision-Based Neural Network Controllers with Semi-Probabilistic.pdf>)

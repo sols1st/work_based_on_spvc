@@ -1,0 +1,96 @@
+{
+  "num_images": 96,
+  "source_states": "first frame of first 96 trajectories from 11/25 own_test.npz",
+  "observation_order": [
+    "lateral_m_div_0.85",
+    "heading_rad_div_0.30"
+  ],
+  "torch": "2.3.1",
+  "mps_cpu_fallback_for_bicubic": true,
+  "results": [
+    {
+      "system": "macos",
+      "pillow": "13.0.0",
+      "device": "mps",
+      "rgb_batch_sha256": "89ae608612359e1d1fbbd9a4a3ff11af1ef87390d537fb7e917dbe51021afc54",
+      "mae_normalized_vs_archived_mps": [
+        9.701277108031814e-12,
+        0.0
+      ],
+      "max_normalized_vs_archived_mps": [
+        4.656612873077393e-10,
+        0.0
+      ]
+    },
+    {
+      "system": "macos",
+      "pillow": "13.0.0",
+      "device": "cpu",
+      "rgb_batch_sha256": "89ae608612359e1d1fbbd9a4a3ff11af1ef87390d537fb7e917dbe51021afc54",
+      "mae_normalized_vs_archived_mps": [
+        0.03625716641545296,
+        0.028691357001662254
+      ],
+      "max_normalized_vs_archived_mps": [
+        0.12611743807792664,
+        0.1031687930226326
+      ]
+    },
+    {
+      "system": "macos",
+      "pillow": "10.4.0",
+      "device": "mps",
+      "rgb_batch_sha256": "4805bafc2a72ddf81ad3469de88271afc55f08b5e6e797533b3cff95c7bced21",
+      "mae_normalized_vs_archived_mps": [
+        0.0023140606936067343,
+        0.0013692897045984864
+      ],
+      "max_normalized_vs_archived_mps": [
+        0.06238216906785965,
+        0.024839699268341064
+      ]
+    },
+    {
+      "system": "macos",
+      "pillow": "10.4.0",
+      "device": "cpu",
+      "rgb_batch_sha256": "4805bafc2a72ddf81ad3469de88271afc55f08b5e6e797533b3cff95c7bced21",
+      "mae_normalized_vs_archived_mps": [
+        0.035247184336185455,
+        0.02878892607986927
+      ],
+      "max_normalized_vs_archived_mps": [
+        0.12611743807792664,
+        0.1031687930226326
+      ]
+    },
+    {
+      "system": "linux",
+      "pillow": "10.4.0",
+      "device": "cuda",
+      "rgb_batch_sha256": "8fd8b395574c2aa184a44e6cd5615ea1ed7499fa5513e85aa934a8793e05e772",
+      "mae_normalized_vs_archived_mps": [
+        0.03563645854592323,
+        0.029938755556941032
+      ],
+      "max_normalized_vs_archived_mps": [
+        0.12653663754463196,
+        0.10445673763751984
+      ]
+    },
+    {
+      "system": "linux",
+      "pillow": "10.4.0",
+      "device": "cpu",
+      "rgb_batch_sha256": "8fd8b395574c2aa184a44e6cd5615ea1ed7499fa5513e85aa934a8793e05e772",
+      "mae_normalized_vs_archived_mps": [
+        0.03531046584248543,
+        0.028920529410243034
+      ],
+      "max_normalized_vs_archived_mps": [
+        0.12612003087997437,
+        0.1031709536910057
+      ]
+    }
+  ]
+}

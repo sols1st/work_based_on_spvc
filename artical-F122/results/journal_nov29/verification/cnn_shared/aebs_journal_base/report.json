@@ -1,0 +1,89 @@
+{
+  "regions": {
+    "initial": {
+      "lower": 0.0,
+      "upper": 0.0
+    },
+    "unsafe": {
+      "lower": 25.045815361912332,
+      "upper": 32.78809726108291
+    }
+  },
+  "region_pass": true,
+  "checked_cells": 4096,
+  "proved_cells": 2436,
+  "threshold_excluded_cells": 1200,
+  "actual_witnesses": 5,
+  "unresolved_cells": 455,
+  "continuous_state_numerical_interval_pass": false,
+  "guarantee_scope": "stopped AEBS, all live d in (6,16], v in (1e-6,3], conditional on observation-tube support",
+  "observation_model": "tube",
+  "expectation_support_assumption_established": false,
+  "full_image_certificate": false,
+  "floating_point_formal_proof": false,
+  "arithmetic": "float64 mathematical-network interval model; no outward rounding",
+  "source_policy_sha256": "5f336873d0805edf09f68867abc48003cba32433faedef5c91b208a3a30bcb2f",
+  "source_sbc_sha256": "d18d2965b4886d11058e8b70fc781200a580396d7f6ca075275be6f5b4284f94",
+  "source_contract_sha256": "5d5769d9936952e1131aac05ffe4f647ecfb2267a0e8ef70b9d4fcd05e7480fa",
+  "verifier_sha256": "7b87df96982c99c60211d916ed25e24381c13f6f1cabf3bce56630c3131dc99f",
+  "actor_subdivisions": 32,
+  "successor_subdivisions": 16,
+  "actor_bound_method": "affine",
+  "stop_on_witness": true,
+  "envelope_units": "m",
+  "envelope_radius_at_10m": 0.2909992246683259,
+  "witness_meaning": "positive drift for this SBC, not an unsafe rollout or impossibility of another SBC",
+  "history": [
+    {
+      "depth": 0,
+      "checked": 4096,
+      "passed": 2436,
+      "threshold_excluded": 1200,
+      "actual_witnesses": 5,
+      "unresolved": 455,
+      "seconds": 5.892500634305179
+    }
+  ],
+  "witnesses": [
+    {
+      "state": [
+        12.484375,
+        2.6015626192092896
+      ],
+      "residual": 0.006119012178531058,
+      "observation": 4.017163511991953
+    },
+    {
+      "state": [
+        12.953125,
+        2.7890625
+      ],
+      "residual": 0.021918103996051208,
+      "observation": 4.164560008026504
+    },
+    {
+      "state": [
+        13.109375,
+        2.8359375
+      ],
+      "residual": 0.04979466390777798,
+      "observation": 4.213692173371355
+    },
+    {
+      "state": [
+        13.265625,
+        2.9296875
+      ],
+      "residual": 0.00970544634957804,
+      "observation": 4.262824338716205
+    },
+    {
+      "state": [
+        13.421875,
+        2.9765625
+      ],
+      "residual": 0.05034576076500308,
+      "observation": 4.311956504061055
+    }
+  ]
+}

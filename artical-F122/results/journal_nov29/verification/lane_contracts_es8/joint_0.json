@@ -1,0 +1,64 @@
+{
+  "arm": "joint",
+  "extra_steering_rad": 0.0,
+  "contract": {
+    "width": [
+      0.21300939676251182,
+      0.11973319482643152
+    ],
+    "action": 0.32718416278817586
+  },
+  "score_rank": 190,
+  "n_cal": 199,
+  "n_test": 500,
+  "covered": 483,
+  "initial": {
+    "passed": true,
+    "unresolved": 0,
+    "bound": 0.0,
+    "partition_area_error": 0.0,
+    "history": [
+      {
+        "depth": 0,
+        "unresolved": 0,
+        "accepted": 256
+      }
+    ]
+  },
+  "unsafe": {
+    "passed": true,
+    "unresolved": 0,
+    "bound": 23.439317130785266,
+    "partition_area_error": 0.0,
+    "history": [
+      {
+        "depth": 0,
+        "unresolved": 0,
+        "accepted": 1024
+      }
+    ]
+  },
+  "audit": {
+    "status": "pass",
+    "checked": 6202,
+    "depth": 18,
+    "unresolved": 0,
+    "area_error": 8.881784197001252e-16
+  },
+  "seconds": 15.24141199188307,
+  "config": {
+    "grid": 40,
+    "max_depth": 21,
+    "max_pending": 500000,
+    "error_subdivisions": 8,
+    "invariant_level": 1.0
+  },
+  "bindings": {
+    "results/lane_matched_complete_20261125/own_certificate_repair_v1/actor_r3/actor.pt": "9362e69a274d4708ffcbb25970573822d7ea3b17cce8df92ef1b73a3f59f907e",
+    "results/lane_matched_complete_20261125/own_certificate_repair_v1/barrier_r8_q20/sbc.pt": "abdcda6bcee8989e3ecd1822a16ab0f7bd82c5b54524464a04745aefd341f495",
+    "results/lane_matched_complete_20261125/own_certificate_repair_v1/evaluation_r3/own_calibration.npz": "a0b7a216bd8f5657c0bc04ee623d3180419adcd7d6610473988e94c52068137f",
+    "results/lane_matched_complete_20261125/own_certificate_repair_verified/fresh_paired/own_repaired_calibration.npz": "f5b89ea73b2861baa2af8e9aee5e6728498d1d3f0fc436760850dd4c972d32e0",
+    "results/lane_matched_complete_20261125/own_certificate_repair_verified/fresh_paired/own_repaired_test.npz": "c47532aec1b4bdb9487f3d0f42b620b00aff9c545b931e604a4b0087e7d6c2d2"
+  },
+  "scope": "numerical sublevel check for allowed visual residuals and additive bounded steering perturbation; CP trajectories evaluated without actuator perturbation"
+}

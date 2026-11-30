@@ -1,0 +1,47 @@
+{
+  "artifacts_verified": true,
+  "paired_initial_states_verified": true,
+  "rank": 190,
+  "visual_q": 0.1975637525320053,
+  "test_entire_trajectory_covered": 464,
+  "bootstrap_count": 10000,
+  "bootstrap_seed": 2026112703,
+  "scope": "500 paired test initial states, repaired DINO system minus fixed SPVT checkpoint, one training seed",
+  "difference": {
+    "rmse_cm": {
+      "mean": -3.589171668365598,
+      "bootstrap_95pct": [
+        -3.8693094884265213,
+        -3.2977920573700223
+      ]
+    },
+    "strict_5cm": {
+      "mean": 0.074,
+      "bootstrap_95pct": [
+        0.018,
+        0.13
+      ]
+    },
+    "strict_10cm": {
+      "mean": 0.55,
+      "bootstrap_95pct": [
+        0.506,
+        0.592
+      ]
+    },
+    "settled_s": {
+      "mean": 1.457,
+      "bootstrap_95pct": [
+        1.1943975000000002,
+        1.7175025
+      ]
+    },
+    "steering_change_deg": {
+      "mean": 1.815830552726984,
+      "bootstrap_95pct": [
+        1.7894367210507394,
+        1.8419895283110441
+      ]
+    }
+  }
+}
