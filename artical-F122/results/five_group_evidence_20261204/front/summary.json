@@ -1,0 +1,163 @@
+{
+  "seed": 251,
+  "epochs": 30,
+  "batch": 128,
+  "lr": 0.0001,
+  "device": "cuda",
+  "torch": "2.3.1",
+  "counts": {
+    "train": 14388,
+    "development": 2400,
+    "holdout": 7212
+  },
+  "source_sha256": {
+    "manifest": "8292b41219a241a7c3fd65b343d38d3a32ac5cdf931829759b5908d8f0f86e8a",
+    "generator": "1d08431b70b9df2d19b214833291eac25872ad49d86207cb7d52702a3bc166fd",
+    "native_head": "79d35377a244dc5a76762a6f04b43e7abbb26c131f980cf3b3e59f364aa7b34d"
+  },
+  "checkpoint_sha256": {
+    "generated_gray": "ec2420c2ff1144cf30a9689f014b2e1eb053b7aad33dfcc74799f4bcf4397858",
+    "camera_gray": "95a20c313758b046e16c1c4007e1e7ba688ee5816b5c8b2511cd88f2b8d674e3"
+  },
+  "recovery": "Predictions and trained checkpoints were already saved; recovered summary from those bytes. Per-epoch selection history was not serialized.",
+  "arms": {
+    "generated_gray": {
+      "conditions": {
+        "clean": {
+          "n": 7212,
+          "mae_cm": 117.89472955519682,
+          "p95_cm": 287.3868749807547,
+          "signed_mean_cm": -4.3806825709908574
+        },
+        "dark": {
+          "n": 7212,
+          "mae_cm": 143.78949806869187,
+          "p95_cm": 390.6984748210277,
+          "signed_mean_cm": 95.15344891390563
+        },
+        "bright": {
+          "n": 7212,
+          "mae_cm": 155.52139451385304,
+          "p95_cm": 354.74734134502233,
+          "signed_mean_cm": -109.83444734179275
+        },
+        "contrast_low": {
+          "n": 7212,
+          "mae_cm": 135.10188738843704,
+          "p95_cm": 347.21837607947907,
+          "signed_mean_cm": 22.35075386871478
+        },
+        "contrast_high": {
+          "n": 7212,
+          "mae_cm": 107.97356229110274,
+          "p95_cm": 256.6822012050731,
+          "signed_mean_cm": -22.136943870259568
+        },
+        "blur10": {
+          "n": 7212,
+          "mae_cm": 124.16685284391336,
+          "p95_cm": 320.26069329904243,
+          "signed_mean_cm": 2.795598935007488
+        },
+        "blur20": {
+          "n": 7212,
+          "mae_cm": 141.7921636421426,
+          "p95_cm": 366.5603375220084,
+          "signed_mean_cm": 6.181796911787902
+        }
+      }
+    },
+    "camera_gray": {
+      "conditions": {
+        "clean": {
+          "n": 7212,
+          "mae_cm": 1.4698271160063368,
+          "p95_cm": 3.2830119347785915,
+          "signed_mean_cm": -0.06262091983610653
+        },
+        "dark": {
+          "n": 7212,
+          "mae_cm": 126.74329324325822,
+          "p95_cm": 315.9941341640712,
+          "signed_mean_cm": -116.23302857050916
+        },
+        "bright": {
+          "n": 7212,
+          "mae_cm": 46.37789273787426,
+          "p95_cm": 109.19501426341651,
+          "signed_mean_cm": 24.449503617792114
+        },
+        "contrast_low": {
+          "n": 7212,
+          "mae_cm": 39.46441842897271,
+          "p95_cm": 124.71930619832628,
+          "signed_mean_cm": -35.773729929936934
+        },
+        "contrast_high": {
+          "n": 7212,
+          "mae_cm": 21.162454650107758,
+          "p95_cm": 58.0031042127638,
+          "signed_mean_cm": 17.5776388644223
+        },
+        "blur10": {
+          "n": 7212,
+          "mae_cm": 26.477568900252855,
+          "p95_cm": 46.03195095921422,
+          "signed_mean_cm": 6.175432048143083
+        },
+        "blur20": {
+          "n": 7212,
+          "mae_cm": 72.46197509791517,
+          "p95_cm": 133.85431259602038,
+          "signed_mean_cm": 7.156650632905125
+        }
+      }
+    },
+    "published_recipe_retrain": {
+      "conditions": {
+        "clean": {
+          "n": 7212,
+          "mae_cm": 82.09598115762702,
+          "p95_cm": 236.13779714276956,
+          "signed_mean_cm": 7.591707933535168
+        },
+        "dark": {
+          "n": 7212,
+          "mae_cm": 101.3932252431351,
+          "p95_cm": 290.97301896508634,
+          "signed_mean_cm": 46.1113427168362
+        },
+        "bright": {
+          "n": 7212,
+          "mae_cm": 82.23361276801788,
+          "p95_cm": 232.71586345122722,
+          "signed_mean_cm": -13.272740736806089
+        },
+        "contrast_low": {
+          "n": 7212,
+          "mae_cm": 88.91063447530107,
+          "p95_cm": 258.79147886155965,
+          "signed_mean_cm": 19.608902680931035
+        },
+        "contrast_high": {
+          "n": 7212,
+          "mae_cm": 76.44340741431431,
+          "p95_cm": 217.37499345888241,
+          "signed_mean_cm": 3.166791534831412
+        },
+        "blur10": {
+          "n": 7212,
+          "mae_cm": 85.34443076448801,
+          "p95_cm": 267.64676105272065,
+          "signed_mean_cm": 10.90466333603003
+        },
+        "blur20": {
+          "n": 7212,
+          "mae_cm": 94.65492571428403,
+          "p95_cm": 317.44506315187414,
+          "signed_mean_cm": 13.113965945484802
+        }
+      }
+    }
+  }
+}

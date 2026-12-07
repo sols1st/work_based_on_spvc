@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>我方框架相对 SPVC 与 SPVT：模块替换机理与五组实测交互详解</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --ours: #0f5c6e;
+    --ours-bg: #ecfeff;
+    --ours-border: #0891b2;
+    --spvc: #c04a2b;
+    --spvc-bg: #fef2f2;
+    --spvt: #6b4c9a;
+    --spvt-bg: #f5f3ff;
+    --safe: #15803d;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --base-size: 16px;
+    --max-w: 1380px;
+  }
+  body.wide-mode {
+    --base-size: 18px;
+    --max-w: 1680px;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: var(--base-size); scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.68;
+  }
+  /* Sticky Top Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0.65rem 1.5rem;
+  }
+  .topbar-inner {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.38rem 0.75rem;
+    border-radius: 999px;
+    transition: all 0.15s;
+  }
+  .nav-links a:hover {
+    background: var(--ours-bg);
+    color: var(--ours);
+  }
+  .mode-btn {
+    cursor: pointer;
+    border: 1.5px solid var(--ours);
+    background: var(--ours);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.38rem 0.85rem;
+    border-radius: 8px;
+  }
+  .mode-btn.outline {
+    background: #fff;
+    color: var(--ours);
+  }
+  .container {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 1.8rem 1.5rem 4rem;
+  }
+  /* Hero Header */
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #0f5c6e 100%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 2.2rem 2.4rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+  }
+  .hero h1 {
+    margin: 0 0 0.75rem;
+    font-size: 1.85rem;
+    line-height: 1.3;
+  }
+  .hero p {
+    margin: 0;
+    color: #e2e8f0;
+    font-size: 1.02rem;
+    max-width: 1120px;
+  }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  .kpi-card {
+    background: rgba(255,255,255,0.11);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+  }
+  .kpi-card .kpi-num {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #67e8f9;
+    margin-bottom: 0.2rem;
+  }
+  .kpi-card .kpi-lbl {
+    font-size: 0.86rem;
+    color: #f1f5f9;
+  }
+
+  /* Section Styling */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 2rem 2.2rem;
+    margin-bottom: 2.2rem;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.04);
+    scroll-margin-top: 4.5rem;
+  }
+  .section-badge {
+    display: inline-block;
+    background: var(--ours-bg);
+    color: var(--ours);
+    border: 1px solid var(--ours-border);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    margin-bottom: 0.5rem;
+  }
+  .section h2 {
+    margin: 0 0 1rem;
+    font-size: 1.5rem;
+    color: #0f172a;
+  }
+
+  /* Mechanism 3-Column Comparison Cards */
+  .mech-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.1rem;
+    margin: 1.2rem 0 1.6rem;
+  }
+  .mech-card {
+    border-radius: 14px;
+    padding: 1.15rem 1.3rem;
+    border: 1.5px solid var(--border);
+  }
+  .mech-card.they-spvc { background: var(--spvc-bg); border-color: #fca5a5; }
+  .mech-card.they-spvt { background: var(--spvt-bg); border-color: #c4b5fd; }
+  .mech-card.we-ours   { background: var(--ours-bg); border-color: #67e8f9; }
+  .mech-card.why-win   { background: #f0fdf4; border-color: #86efac; }
+  .mech-card h4 {
+    margin: 0 0 0.5rem;
+    font-size: 1.02rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .mech-card p, .mech-card ul {
+    margin: 0;
+    font-size: 0.94rem;
+    color: #1e293b;
+  }
+  .mech-card ul { padding-left: 1.2rem; }
+  .mech-card li { margin-bottom: 0.35rem; }
+
+  /* Architecture Matrix Table */
+  .arch-matrix {
+    display: grid;
+    grid-template-columns: 140px repeat(4, 1fr);
+    gap: 0.75rem;
+    margin: 1.2rem 0;
+    overflow-x: auto;
+  }
+  .arch-col-hdr {
+    background: #e2e8f0;
+    font-weight: 700;
+    text-align: center;
+    padding: 0.6rem;
+    border-radius: 10px;
+    font-size: 0.92rem;
+  }
+  .arch-row-lbl {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: 800;
+    color: #fff;
+    border-radius: 12px;
+    padding: 0.8rem;
+    font-size: 0.95rem;
+  }
+  .arch-cell {
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-size: 0.88rem;
+    border: 1.5px solid;
+  }
+  .arch-cell strong { display: block; font-size: 0.95rem; margin-bottom: 0.3rem; }
+
+  /* Large Interactive Chart Box */
+  .chart-panel {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 1.25rem 1.4rem;
+    margin: 1.3rem 0;
+  }
+  .chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .chart-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .tab-btn {
+    cursor: pointer;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--ours);
+    border-color: var(--ours);
+    color: #fff;
+  }
+  .zoom-trigger {
+    cursor: pointer;
+    border: 1px solid #0284c7;
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 0.4rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+  .zoom-trigger:hover { background: #bae6fd; }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+  }
+  canvas.big-chart {
+    width: 100%;
+    height: 490px;
+    display: block;
+  }
+  canvas.tall-chart {
+    width: 100%;
+    height: 580px;
+    display: block;
+  }
+
+  /* Reachable Set Controls */
+  .player-controls {
+    background: var(--surface-alt);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .slider-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    min-width: 220px;
+    accent-color: var(--ours);
+    height: 8px;
+    cursor: pointer;
+  }
+  .step-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 800;
+    font-size: 1.05rem;
+    background: #0f172a;
+    color: #67e8f9;
+    padding: 0.32rem 0.85rem;
+    border-radius: 8px;
+  }
+  .quick-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+  .quick-btn {
+    cursor: pointer;
+    border: 1px solid #94a3b8;
+    background: #fff;
+    color: #1e293b;
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .quick-btn:hover { background: #e2e8f0; }
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .toggle-row label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    cursor: pointer;
+  }
+  .readout-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .readout-box {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 0.65rem 0.9rem;
+    background: #fff;
+  }
+  .readout-box .r-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .readout-box .r-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.02rem;
+    font-weight: 800;
+    margin-top: 0.15rem;
+  }
+  .readout-box.breach { background: #fef2f2; border-color: #ef4444; }
+  .readout-box.breach .r-val { color: #dc2626; }
+  .readout-box.locked { background: #ecfeff; border-color: #0891b2; }
+  .readout-box.locked .r-val { color: #0f5c6e; }
+
+  /* Reading Guide Box */
+  .guide-box {
+    background: #f8fafc;
+    border-left: 4px solid var(--ours);
+    border-radius: 0 12px 12px 0;
+    padding: 1rem 1.3rem;
+    margin-top: 1rem;
+    font-size: 0.94rem;
+  }
+  .guide-box strong { color: #0f172a; }
+
+  /* Clean Data Tables */
+  .table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+  table.data-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  table.data-tbl th, table.data-tbl td {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+  }
+  table.data-tbl th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  table.data-tbl td.num, table.data-tbl th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .win-cell { color: var(--ours); font-weight: 800; background: #f0fdfa; }
+
+  /* High-Res PNG Gallery Card */
+  .png-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    background: #f8fafc;
+    border: 1px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 0.75rem 1.1rem;
+    margin-top: 1rem;
+  }
+
+  /* Fullscreen Zoomable Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.92);
+    flex-direction: column;
+  }
+  .lightbox.open { display: flex; }
+  .lb-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.8rem 1.5rem;
+    background: #0f172a;
+    color: #fff;
+    border-bottom: 1px solid #334155;
+  }
+  .lb-controls { display: flex; gap: 0.5rem; align-items: center; }
+  .lb-btn {
+    cursor: pointer;
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid #475569;
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .lb-btn:hover { background: #334155; }
+  .lb-stage {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 1.5rem;
+    cursor: grab;
+  }
+  .lb-stage img {
+    max-width: none;
+    background: #fff;
+    border-radius: 8px;
+    transition: width 0.12s ease;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  /* Hover Tooltip */
+  #chart-tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 500;
+    background: rgba(15, 23, 42, 0.94);
+    color: #fff;
+    padding: 0.55rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    max-width: 320px;
+  }
+  @media (max-width: 960px) {
+    .arch-matrix { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="chart-tooltip"></div>
+
+<!-- Top Sticky Navbar -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <nav class="nav-links">
+      <a href="#sec-overview">0. 替换总览</a>
+      <a href="#sec-exp1">1. 换视觉前端</a>
+      <a href="#sec-exp2">2. 换轨迹级CP</a>
+      <a href="#sec-exp3">3. 可达集 vs 不变集</a>
+      <a href="#sec-exp4">4. 闭环与厘米级精度</a>
+      <a href="#sec-exp5">5. 交叉归因与融合</a>
+      <a href="#sec-bounds">6. 严谨边界</a>
+    </nav>
+    <div style="display:flex;gap:0.5rem;">
+      <button class="mode-btn outline" onclick="toggleWideMode()" id="wideBtn">🖥️ 切换超宽大字汇报模式</button>
+      <button class="mode-btn" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig4_reachable_set_comparison.png', '图4：SPVT可达集膨胀 vs. 我方鲁棒正不变集高清全图')">🔍 直接看可达集高清原图</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1>我方框架相对 SPVC 与 SPVT：模块替换机理与五组实测交互详解</h1>
+    <p>本网页将所有多子图拆分为<strong>全宽高清矢量画布（Retina 2x 渲染 + 鼠标悬停读数 + 步数动态推演）</strong>，并支持一键打开 220-DPI 科研原图无级放大。每一组实验均严格讲清：<strong>对手怎么做 → 我方怎么换 → 指标好在哪里 → 底层物理与数学机理是什么</strong>。</p>
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-num">82.10 → 2.65 cm</div>
+        <div class="kpi-lbl">AEBS 同源 7,212 张留出图测距 MAE（削减 96.8%，消除生成图域失配）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">313.2 → 14.67 cm</div>
+        <div class="kpi-lbl">相同 95% 整轨 CP 误差管半宽（收紧 21.4 倍；5,000 趟盲测 100% 达标）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">0 → 2,000 / 2,000</div>
+        <div class="kpi-lbl">车道 20~200 步形式化安全认证（5.53 s 一步局部闭合消除包裹膨胀）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-num">-39.1% 转向抖动</div>
+        <div class="kpi-lbl">吸收 SPVT 多步平滑思想融入我方框架，兼得平顺控制与鲁棒屏障证书</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 0: Overview -->
+  <section class="section" id="sec-overview">
+    <span class="section-badge">全局架构对照</span>
+    <h2>0. 我们到底换掉了原 SPVC / SPVT 的哪三块？</h2>
+    <p>从相机图像输入到形式化安全保证，闭环共包含三个核心模块。下表按大字卡片逐列对比原方法痛点与我方替换后的机制收益：</p>
+
+    <div class="arch-matrix">
+      <div></div>
+      <div class="arch-col-hdr">环节 ① 视觉前端与状态代理</div>
+      <div class="arch-col-hdr">环节 ② 观测误差建模与校准</div>
+      <div class="arch-col-hdr">环节 ③ 安全验证与控制器综合</div>
+      <div class="arch-col-hdr">同源复训实测表现</div>
+
+      <div class="arch-row-lbl" style="background:var(--spvc);">原 SPVC<br>(AEBS 基线)</div>
+      <div class="arch-cell" style="background:var(--spvc-bg);border-color:#fca5a5;">
+        <strong style="color:var(--spvc);">生成灰度逆向蒸馏</strong>
+        车距+4D潜变量→生成32×32灰度假图→在假图上训测距头→上线读真图。<br><b>痛点：</b>生成假图平滑掉多外观差异，上线产生严重域失配。
+      </div>
+      <div class="arch-cell" style="background:var(--spvc-bg);border-color:#fca5a5;">
+        <strong style="color:var(--spvc);">经验加性状态噪声</strong>
+        离线拟合全局加性扰动并假设固定分布 μ，无相机整轨覆盖绑定。<br><b>痛点：</b>实测 95% 整轨测距半宽高达 <b>±313.24 cm</b>。
+      </div>
+      <div class="arch-cell" style="background:var(--spvc-bg);border-color:#fca5a5;">
+        <strong style="color:var(--spvc);">条件期望随机屏障 (SBC)</strong>
+        验证 E_μ[B(x')] ≤ B(x) - ε，交替更新策略与屏障。<br><b>痛点：</b>大误差下 101 轮后初态上界(11.32)仍高于危险下界(7.09)。
+      </div>
+      <div class="arch-cell" style="background:var(--spvc-bg);border-color:#fca5a5;">
+        <strong style="color:var(--spvc);">AEBS 同源复训结果</strong>
+        静态 MAE：<b>82.10 cm</b><br>5,000趟达标：<b>34.58%</b> (1,672危险)<br>实测避险上限：<b>67.87%</b>
+      </div>
+
+      <div class="arch-row-lbl" style="background:var(--spvt);">原 SPVT<br>(车道基线)</div>
+      <div class="arch-cell" style="background:var(--spvt-bg);border-color:#c4b5fd;">
+        <strong style="color:var(--spvt);">低清像素直控 + GAN代理</strong>
+        状态+10D潜变量→生成16×8灰度图，像素网络直出转角。<br><b>痛点：</b>不显式输出航向角 ψ，复合验证图达 178,625 参数。
+      </div>
+      <div class="arch-cell" style="background:var(--spvt-bg);border-color:#c4b5fd;">
+        <strong style="color:var(--spvt);">10维潜变量超立方盒</strong>
+        固定潜变量盒 [-0.8, 0.8]^10 向动作和状态传播。<br><b>痛点：</b>IBP 在 80,000 帧上给出 <b>60° 全量程动作外包</b>，毫无区分力。
+      </div>
+      <div class="arch-cell" style="background:var(--spvt-bg);border-color:#c4b5fd;">
+        <strong style="color:var(--spvt);">多步前向矩形区间传播</strong>
+        用 IBP / CROWN 逐步外包状态矩形并前推 K 步。<br><b>痛点：</b>轴对齐矩形合并产生包裹效应，第 20~200 步认证率 <b>0%</b>。
+      </div>
+      <div class="arch-cell" style="background:var(--spvt-bg);border-color:#c4b5fd;">
+        <strong style="color:var(--spvt);">车道同源复训结果</strong>
+        160步 RMSE：<b>10.88 cm</b> (±6cm 30.8%)<br>200步原奖励：<b>188.66 / 169.25</b><br>20~200步认证：<b>0 / 2,000</b>
+      </div>
+
+      <div class="arch-row-lbl" style="background:var(--ours);">我方框架<br>(替换后)</div>
+      <div class="arch-cell" style="background:var(--ours-bg);border-color:#67e8f9;">
+        <strong style="color:var(--ours);">相机 RGB 正向低维物理读出</strong>
+        冻结 DINOv2 + 轻量投影直接用真图监督车距 d 或 (横偏e, 航向ψ)。<br><b>收益：</b>消除生成失配，待验证网络仅 4,674 参数 (-97.4%)。
+      </div>
+      <div class="arch-cell" style="background:var(--ours-bg);border-color:#67e8f9;">
+        <strong style="color:var(--ours);">轨迹级保形预测 (Split CP)</strong>
+        校准整趟最大残差 S_i = max_t ||y_t - Cx_t||_∞ 的有限样本秩分位。<br><b>收益：</b>AEBS 半宽收紧 21.4 倍至 <b>±14.67 cm</b>，严丝合缝对齐安全前提。
+      </div>
+      <div class="arch-cell" style="background:var(--ours-bg);border-color:#67e8f9;">
+        <strong style="color:var(--ours);">一步局部闭合不变集 / 鲁棒屏障</strong>
+        在 128×128 连续网格或 {B≤1} 上验证误差盒内全部后继一步闭合。<br><b>收益：</b>保留 (e,ψ) 对角耦合，<b>5.53 s</b> 归纳证完 200 步全域。
+      </div>
+      <div class="arch-cell" style="background:var(--ours-bg);border-color:#67e8f9;">
+        <strong style="color:var(--ours);">同源公平对比全面突破</strong>
+        AEBS：MAE <b>2.65 cm</b>，5,000趟 <b>100%达标</b> (核验避险下限 <b>95.93%</b>)<br>车道：RMSE <b>7.29 cm</b>，200步 <b>100%认证</b>
+      </div>
+    </div>
+
+    <div class="png-preview-bar">
+      <span>📊 <strong>科研排版原图 1</strong>：三大核心环节替换全景架构图（220 DPI）</span>
+      <button class="zoom-trigger" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig1_framework_replacements.png', '图1：三大核心环节替换对照全景图')">🔍 全屏放大查看原图 (支持滚轮缩放)</button>
+    </div>
+  </section>
+
+  <!-- Section 1: Frontend -->
+  <section class="section" id="sec-exp1">
+    <span class="section-badge">实验一 · 视觉前端与状态代理替换</span>
+    <h2>1. 换掉 cGAN 图像生成器：为什么测距误差从 82.10 cm 降到 2.65 cm？</h2>
+
+    <div class="mech-grid">
+      <div class="mech-card they-spvc">
+        <h4>❌ 他们怎么做（SPVC / SPVT）</h4>
+        <ul>
+          <li><b>SPVC 逆向生成蒸馏</b>：从距离+潜变量生成 32×32 灰度图，测距头只在生成图上训练，部署却读真实相机图。像素损失把 12 种天气/车色平均化，上线遭遇严重<b>生成域→相机域失配</b>。</li>
+          <li><b>SPVT 像素直控</b>：把道路压成 16×8 灰度像素直接输出转角，<b>不显式估计航向角 ψ</b>，难以提前抑制横向超调。</li>
+        </ul>
+      </div>
+      <div class="mech-card we-ours">
+        <h4>✅ 我们怎么做（正向低维物理代理）</h4>
+        <ul>
+          <li><b>真实相机直接任务监督</b>：保留 RGB 三通道，经冻结 DINOv2-S/14 提取特征后直接用真值物理标签训练轻量投影头。</li>
+          <li><b>显式二阶状态解耦</b>：AEBS 输出归一化距离；车道通过 4×4 空间分块池化同时读出<b>横偏 e (MAE 2.98 cm) 与航向 ψ (MAE 0.34°)</b>。</li>
+        </ul>
+      </div>
+      <div class="mech-card why-win">
+        <h4>💡 单变量消融证明“为什么更好”</h4>
+        <ul>
+          <li><b>等灰度消融锁定真因</b>：保持完全相同的 32×32 灰度与测距头结构，仅把训练图从“生成图”换成“真实相机灰度”，原图 MAE 即从 <b>117.89 cm 骤降至 1.47 cm</b>！证明原图误差主因就是生成失配。</li>
+          <li><b>RGB DINO 的独特增益</b>：在 4 种亮度/对比度变化下相机灰度恶化至 21~127 cm，唯有 RGB DINO 稳在 <b>4.0~6.3 cm</b>（同时如实标出 σ=10,20 强模糊翻转边界）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title" id="exp1-chart-title">交互大图 1A：固定真车距 6.196 m 切换 12 种天气×车色外观的真实读数分布</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchExp1('app12', this)">① 同车距 12 外观漂移</button>
+            <button class="tab-btn" onclick="switchExp1('ablation', this)">② 等灰度单变量消融</button>
+            <button class="tab-btn" onclick="switchExp1('cond7', this)">③ 7种光度与模糊退化</button>
+          </div>
+          <button class="zoom-trigger" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig2_frontend_mechanism.png', '图2：视觉前端机理与等灰度消融三联原图')">🔍 全屏看三联科研原图</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-exp1" class="big-chart"></canvas>
+      </div>
+      <div class="guide-box" id="exp1-guide">
+        <strong>📖 读图说明（鼠标移到圆点/柱子上可看精确数值）：</strong>
+        纵轴为模型预测距离，<strong>绿色虚线 (6.196 m)</strong> 为真实物理车距，底部粉红区 (≤ 6.0 m) 为危险区。切换 4 种天气 × 3 种前车颜色时，<strong>SPVC（红点）上下剧烈漂移达 4.97 ~ 9.14 m</strong>（遇到浅灰车/雨天把 6.2 m 看成 9.1 m 导致晚刹冲入危险区；全库 599 组距离平均极差 269.52 cm）；而<strong>我方 RGB DINO（深青点）全部紧贴真值线（6.12 ~ 6.23 m，全库平均极差仅 8.62 cm，599/599 全胜）</strong>！点击右上切换按钮可继续查看“等灰度单变量消融”与“光度/模糊对比”。
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Trajectory CP -->
+  <section class="section" id="sec-exp2">
+    <span class="section-badge">实验二 · 观测误差与轨迹级 CP 替换</span>
+    <h2>2. 换掉经验噪声与潜变量盒：为什么误差管收紧 21.4 倍且必须按“整趟极值”校准？</h2>
+
+    <div class="mech-grid">
+      <div class="mech-card they-spvt">
+        <h4>❌ 他们怎么做（SPVC 经验噪声 / SPVT 潜变量盒）</h4>
+        <ul>
+          <li><b>SPVC</b>：假设转移误差服从固定分布，且因测距漂移大，按相同 95% 整轨标准校准半宽高达 <b>313.24 cm</b>。</li>
+          <li><b>SPVT</b>：在 [-0.8, 0.8]^10 潜变量盒上做 IBP 传播，实测在全部 <b>500 趟、80,000 帧</b>上给出的转向外包恒为 <b>[-30°, +30°]（宽 60° 物理打满全量程）</b>，失去紧致约束力。</li>
+        </ul>
+      </div>
+      <div class="mech-card we-ours">
+        <h4>✅ 我们怎么做（轨迹级 Split CP）</h4>
+        <ul>
+          <li>直接在低维物理残差空间定义<b>整趟最大误差分数</b> S_i = max_t ||y_t - Cx_t||_∞，取第 ⌈(n+1)(1-α)⌉ 秩分位作为半宽 q。</li>
+          <li>无需同一趟相邻帧独立，有限样本下严格保证新轨迹有 ≥95% 边际概率<b>从第 1 步到最后一步全程留在误差盒内</b>。</li>
+        </ul>
+      </div>
+      <div class="mech-card why-win">
+        <h4>💡 为什么不能用单帧/首帧分位？</h4>
+        <ul>
+          <li>后端鲁棒验证的前提是“整趟每一步都不破界”。固定同一套停车系统，用静态单帧 P95 (7.00 cm) 测 400 步闭环整趟覆盖仅 <b>0.05%</b>；用首帧 CP (9.40 cm) 仅 <b>31.88%</b>；唯有<b>整轨极值 CP (14.23 cm)</b> 达到 <b>95.78%</b>！</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title" id="exp2-chart-title">交互大图 2A：AEBS 5,000 条新盲测轨迹最大误差累积分布（对数坐标）</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchExp2('cdf', this)">① AEBS 误差管收窄 21.4 倍 (CDF)</button>
+            <button class="tab-btn" onclick="switchExp2('frame_vs_traj', this)">② 单帧/首帧 vs 整轨极值覆盖率</button>
+            <button class="tab-btn" onclick="switchExp2('spvt_action', this)">③ SPVT 60° 全量程动作外包实测</button>
+          </div>
+          <button class="zoom-trigger" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig3_cp_calibration_enclosure.png', '图3：轨迹级CP校准与动作外包三联原图')">🔍 全屏看三联科研原图</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-exp2" class="big-chart"></canvas>
+      </div>
+      <div class="guide-box" id="exp2-guide">
+        <strong>📖 读图说明：</strong>
+        横轴（对数尺度）为每趟闭环全程出现的最大测距误差 max_t |e_t| (cm)，纵轴为整趟误差不超过该值的轨迹比例。<strong>我方曲线（深青色）在 q = 14.67 cm 处即达到 95.10% 整趟覆盖</strong>；而 <strong>SPVC（砖红色）必须放宽 21.4 倍至 q = 313.24 cm</strong> 才能包住 95% 轨迹。正是这 21 倍的误差管收紧，使后端确定性鲁棒屏障得以成功闭合！
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Reachable Set vs Invariant Set (THE STAR INTERACTIVE PLAYER) -->
+  <section class="section" id="sec-exp3">
+    <span class="section-badge">实验三 · 核心突破：安全证书与长时域验证后端替换</span>
+    <h2>3. 动态推演对比：SPVT 多步可达集为什么越滚越大爆炸，而我方能一步锁死 200 步？</h2>
+
+    <div class="mech-grid">
+      <div class="mech-card they-spvt">
+        <h4>❌ SPVT 怎么做（多步前向矩形外包）</h4>
+        <p>从初态出发，每一步用 IBP 或 CROWN 算出下一时刻状态上下界，外包成一个<b>水平—竖直轴对齐矩形 [e_lo, e_hi] × [ψ_lo, ψ_hi]</b> 再继续推下一步。由于把“偏右朝左回中 (e&gt;0, ψ&lt;0)”与“偏左朝右回中 (e&lt;0, ψ&gt;0)”强行并成一个大矩形，矩形右上角会凭空捏造出<b>“在最右边且车头还朝右猛冲”的虚假角点（包裹效应 Wrapping Effect）</b>，10~16 步内必然撑破 ±80 cm 车道红线！</p>
+      </div>
+      <div class="mech-card we-ours">
+        <h4>✅ 我方怎么做（局部闭合正不变集 / 鲁棒屏障）</h4>
+        <p>不沿时间轴反复合并大矩形，而是在二维状态空间构造<b>128×128 局部闭合网格正不变集 K（保留 13,238 格）</b>或<b>神经屏障子水平集 {x : B(x) ≤ 1}</b>。它在相平面上天然呈<b>左高右低倾斜几何</b>，精准剔除右上/左下虚假外冲角！只需验证集合内每小格走 1 步仍落回集合内（耗时仅 <b>5.53 s</b>），由数学归纳法直接锁死第 1 步至第 <b>200 步乃至无穷步</b>！</p>
+      </div>
+    </div>
+
+    <!-- Interactive Phase-Plane Player -->
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title">🎬 交互相平面推演器：拖动步数 k 亲眼观察 SPVT 可达框爆炸 vs. 我方不变集纹丝不动</div>
+        <button class="zoom-trigger" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig4_reachable_set_comparison.png', '图4：SPVT可达集膨胀 vs. 我方鲁棒正不变集四联高清图')">🔍 全屏看四联科研原图</button>
+      </div>
+
+      <div class="player-controls">
+        <div class="slider-row">
+          <button class="mode-btn" id="playBtn" onclick="togglePlay()">▶ 自动播放步数演化</button>
+          <span class="step-pill" id="stepDisplay">当前步数 k = 16 (0.80 s)</span>
+          <input type="range" id="stepSlider" min="0" max="25" value="16" oninput="onStepChange(this.value)" />
+        </div>
+        <div class="quick-steps">
+          <span style="font-size:0.84rem;color:var(--muted);font-weight:600;">快速定位关键帧：</span>
+          <button class="quick-btn" onclick="setStep(0)">k=0 (单点初态 35cm, -3.5°)</button>
+          <button class="quick-btn" onclick="setStep(5)">k=5 (CROWN 尚紧)</button>
+          <button class="quick-btn" onclick="setStep(9)">k=9 (同策略并盒破航向界)</button>
+          <button class="quick-btn" onclick="setStep(10)">k=10 (SPVT IBP 破 ±80cm!)</button>
+          <button class="quick-btn" onclick="setStep(16)">k=16 (SPVT CROWN 破 ±80cm!)</button>
+          <button class="quick-btn" onclick="setStep(20)">k=20 (可达框炸至 3~5 米宽)</button>
+        </div>
+        <div class="toggle-row">
+          <label style="color:var(--ours);"><input type="checkbox" id="chkCells" checked onchange="drawPhasePlane()" /> 我方 128×128 局部闭合不变集 K (青色斜椭圆区)</label>
+          <label style="color:#083344;"><input type="checkbox" id="chkB1" checked onchange="drawPhasePlane()" /> 我方 160步神经屏障边界 B(x) ≤ 1</label>
+          <label style="color:var(--spvt);"><input type="checkbox" id="chkCrown" checked onchange="drawPhasePlane()" /> 原生 SPVT CROWN 可达矩形</label>
+          <label style="color:#9333ea;"><input type="checkbox" id="chkIbp" onchange="drawPhasePlane()" /> 原生 SPVT IBP 可达矩形</label>
+          <label style="color:var(--warn);"><input type="checkbox" id="chkSame4" checked onchange="drawPhasePlane()" /> 受控同策略·四分再并盒矩形 (包裹效应对比)</label>
+          <label style="color:#0f172a;"><input type="checkbox" id="chkTraj" checked onchange="drawPhasePlane()" /> 真实闭环收敛轨迹 (5条)</label>
+        </div>
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout-box" id="ro-crown">
+          <div class="r-label">原生 SPVT CROWN 横向可达区间</div>
+          <div class="r-val" id="ro-crown-val">[-65.2, +99.0] cm</div>
+        </div>
+        <div class="readout-box" id="ro-ibp">
+          <div class="r-label">原生 SPVT IBP 横向可达区间</div>
+          <div class="r-val" id="ro-ibp-val">[-148.0, +175.3] cm</div>
+        </div>
+        <div class="readout-box" id="ro-s4">
+          <div class="r-label">受控同策略·四分并盒区间</div>
+          <div class="r-val" id="ro-s4-val">—</div>
+        </div>
+        <div class="readout-box locked">
+          <div class="r-label">我方局部闭合不变集 K 包络 (k=1…200+)</div>
+          <div class="r-val">[-79.4, +79.4] cm (恒定锁死 &lt;80cm!)</div>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="canvas-phase" class="tall-chart"></canvas>
+      </div>
+      <div class="guide-box">
+        <strong>📖 相平面大图怎么看：</strong>
+        横轴是横向偏差 e (cm，<strong>左右红虚线 ±80 cm 是压线越界边界</strong>)，纵轴是航向角偏差 ψ (°)，中间<strong>绿色虚线框 [-60,60]cm × [-7°,7°]</strong> 是需要证明安全的完整初始域。
+        <br>• <strong>看紫框（SPVT CROWN）与橙框（同策略并盒）</strong>：它们仅仅从初始框内部<strong>单独一个好点 (35 cm, -3.5°)</strong> 出发，每走一步就把状态包成水平—竖直矩形，右上角虚假外冲角不断放大，第 16 步即刺穿 +80 cm 安全红线！
+        <br>• <strong>看青色阴影区（我方 128×128 局部闭合不变集 K）与深青闭合线（B(x)≤1）</strong>：它完整包住整个绿色初始框（全部 5,292 格），呈<strong>左高右低倾斜形状</strong>（偏右时只含车头朝左状态，剔除右上外冲角），一步闭合后第 1 步到第 200 步永远锁死在红线内！
+      </div>
+    </div>
+
+    <!-- Reachable Size Growth & 2000-Initial-State Horizon Curves -->
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title" id="exp3b-title">交互大图 3B：可达集物理横向尺寸 max |e| 随步数发散曲线 vs. 我方水平锁死</div>
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchExp3Sub('size', this)">① 可达集横向尺寸随步数增长 (cm)</button>
+          <button class="tab-btn" onclick="switchExp3Sub('cert2000', this)">② 2,000 个独立初态在 5~200 步认证通过数</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-exp3-sub" class="big-chart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Closed-loop & Precision -->
+  <section class="section" id="sec-exp4">
+    <span class="section-badge">实验四 · 完整闭环与厘米级控制精度</span>
+    <h2>4. 端到端闭环实测：不仅 100% 零危险，更把三项任务推进到厘米级精度</h2>
+
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title" id="exp4-title">交互大图 4A：AEBS 5,000 条新配对轨迹结局构成与安全概率上下界倒挂</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchExp4('aebs5000', this)">① AEBS 5,000趟结局与理论安全下界</button>
+            <button class="tab-btn" onclick="switchExp4('lane_tol', this)">② 车道保持严格容差曲线 (±3~±10cm)</button>
+            <button class="tab-btn" onclick="switchExp4('curve200', this)">③ 五维弯道遇障制动 200趟二维靶心图</button>
+          </div>
+          <button class="zoom-trigger" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig5_closed_loop_precision.png', '图5：三任务闭环与厘米级精度对比原图')">🔍 全屏看三联科研原图 (图5)</button>
+          <button class="zoom-trigger" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig7_lane_tail_refinement_20261207.png', '图7：车道尾段误差单变量视觉修复与CP 91.4%/99.2%统计边界解剖 (2026-12-07)')">🔍 全屏看车道尾段精修与CP解剖 (图7)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-exp4" class="big-chart"></canvas>
+      </div>
+      <div class="guide-box" id="exp4-guide">
+        <strong>📖 读图说明：</strong>
+        在 5,000 条共享初始车距、初速与外观的盲测中，SPVC 仅 <strong>34.58%</strong> 安全停进目标区，却有 <strong>33.44% (1,672 趟)</strong> 危险超速近障；我方实现 <strong>5,000 / 5,000 (100%) 安全达标、0 危险</strong>，限时平均用时从 17.03 s 缩短至 8.48 s。结合 ±14.99 cm 下 52,368 个区间零反例审计，<strong>我方有证书支撑的避险概率下限 (95.93%) 直接高出 SPVC 实测避险上限 (67.87%) 近 28 个百分点！</strong>
+      </div>
+      <div class="guide-box" style="margin-top:0.85rem;border-left-color:#0f5c6e;">
+        <strong>🆕 2026-12-07 车道尾段误差单变量修复与 CP 统计复核（点击右上“图7”可滚轮放大查看）：</strong>
+        完全锁死同一个转向控制器权重（绝不输入真值），将直道视觉读出升级为 <strong>90% 双边线针孔几何 + 10% 原 DINO 融合（不可靠回退 DINO）</strong>：在 256 条 10 s 配对盲测中，<strong>第 8 秒横偏 P95 从 5.40 cm 压降至 0.56 cm</strong>（优于 SPVT <code>bound_gap</code> 的 1.51 cm；SPVT 第 8s 中位数仍更小 0.18 vs 0.54 cm），<strong>6–8 s 峰值 P95 从 5.72 cm 降至 0.56 cm</strong>（SPVT 3.13 cm），<strong>2–10 s 持续 ±3 cm 达 256/256 (100%)</strong>（旧版 0/256、SPVT 41/256），且<strong>每步平均转角变化从 2.39° 直降至 0.22°</strong>（优于 SPVT 0.61°）。
+        <br>• <strong>严谨统计边界</strong>：199 条校准第 190 顺位名义窄盒 <code>q=0.03770</code> 盲测 <code>234/256 (91.4%)</code>（精确二项 95% CI <code>87.3%–94.5%</code>，全部 22 条超界均发生在起步 <code>0–0.7 s</code> 瞬态段），<strong>不能声称该固定窄盒达到 95% 整轨覆盖</strong>；而<strong>实际通过连续域神经屏障复审（0 反例、0 未决）的是更宽的 <code>q=0.06</code> 盒，盲测 <code>254/256 (99.2%)</code> 全程入界满足证书前提</strong>（屏障保证界内避险 <code>±80 cm</code>，<code>±3 cm</code> 为实测跟踪成绩；若需高置信保证固定盒 ≥95% 覆盖，应预注册第 195 顺位 <code>q=0.04020</code> [97.27% 校准置信度，仍位于已证 0.06 盒内] 并在新盲测确认）。
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Crossover & Fusion -->
+  <section class="section" id="sec-exp5">
+    <span class="section-badge">实验五 · 模块交叉归因与优势互补融合</span>
+    <h2>5. 拆清“换前端 vs. 换控制器”各自功劳，并吸收 SPVT 平滑思想补齐转向平顺度</h2>
+
+    <div class="chart-panel">
+      <div class="chart-header">
+        <div class="chart-title" id="exp5-title">交互大图 5A：AEBS 3控制器 × 2视觉前端全交叉闭环实验（2,000 趟配对）</div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchExp5('cross', this)">① AEBS 2×3 视觉×控制器全交叉归因</button>
+            <button class="tab-btn" onclick="switchExp5('fusion', this)">② 车道吸收 SPVT 多步平滑思想 (-39.1% 抖动)</button>
+          </div>
+          <button class="zoom-trigger" onclick="openLightbox('../assets/framework_gain_guide_20261204/fig6_crossover_and_fusion.png', '图6：AEBS交叉归因与车道平滑融合原图')">🔍 全屏看双联科研原图</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-exp5" class="big-chart"></canvas>
+      </div>
+      <div class="guide-box" id="exp5-guide">
+        <strong>📖 核心归因结论：</strong>
+        <br>1. <strong>换前端立竿见影</strong>：看中间一组——<strong>完全不改原 SPVC 控制器</strong>，仅把输入换成我方 RGB DINO 读出，安全完成即从 <strong>686 跃升至 2,000 / 2,000</strong>（危险清零）！
+        <br>2. <strong>管内危险反例直接证伪旧前端可证性</strong>：将 SPVC 灰度头接给我方鲁棒策略虽能多完成 314 趟（686→1,000），但在其新校准的 ±310.54 cm 误差管内存在 <strong>602 条真实冲入危险区的轨迹</strong>——直接从数学反例上证明：不换掉失配前端，任何鲁棒屏障都不可能证明该误差管安全！
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Rigorous Scope -->
+  <section class="section" id="sec-bounds">
+    <span class="section-badge">学术严谨性声明</span>
+    <h2>6. 论文与答辩口径边界：哪些能稳稳主张，哪些绝不夸大？</h2>
+    <div class="table-wrap">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>可以严谨主张的结论</th>
+            <th>不能夸大或混用的边界</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>安全保证结构</b></td>
+            <td>条件确定性安全（误差全程在盒内 ⇒ 声明动力学下永不越界）+ 轨迹级 Split CP 有限样本 ≥95% 边际覆盖；AEBS 联合 95% 置信避险下限 95.93%。</td>
+            <td>不是“实车无条件安全”；边际覆盖针对同分布可交换轨迹，不承诺单一极端天气子集的条件覆盖率恰好 95%。</td>
+          </tr>
+          <tr>
+            <td><b>算术与验证精度</b></td>
+            <td>连续状态域 float64 仿射/区间分支定界与 128×128~512×512 局部网格闭合（0 反例、0 未决），彻底消除长时域包裹爆炸。</td>
+            <td>属于带数值余量的标准浮点区间核验，不冒充带 IEEE 硬件向外舍入的形式化浮点定理证明。</td>
+          </tr>
+          <tr>
+            <td><b>视觉与控制适用域</b></td>
+            <td>原图及 4 种亮度/对比度变化下 AEBS 100% 完成；直道 ±5~±10 cm 保持率与弯道双 10 cm 停准率大幅领先；融合 SPVT 思想可降 39.1% 转向变化。</td>
+            <td>未做模糊增强时强高斯模糊 (σ=10,20) 下低清灰度更稳；未融合平滑项时原 SPVT 在 ±3 cm 末段微幅保持与默认转向平顺度上占优。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- Fullscreen Zoomable Lightbox -->
+<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+  <div class="lb-toolbar">
+    <div id="lb-caption" style="font-weight:700;font-size:1rem;">高清原图查看器</div>
+    <div class="lb-controls">
+      <button class="lb-btn" onclick="zoomLb(-25)">➖ 缩小</button>
+      <span id="lb-zoom-lbl" style="font-family:monospace;min-width:56px;text-align:center;">100%</span>
+      <button class="lb-btn" onclick="zoomLb(25)">➕ 放大</button>
+      <button class="lb-btn" onclick="setLbZoom(180)">🔍 180% 细节阅读</button>
+      <button class="lb-btn" style="background:#dc2626;border-color:#dc2626;" onclick="closeLightbox()">✕ 关闭 (Esc)</button>
+    </div>
+  </div>
+  <div class="lb-stage" id="lb-stage">
+    <img id="lb-img" src="" alt="High-resolution figure" />
+  </div>
+</div>
+
+<script>
+const DATA = {"app12":{"true_m":6.196196196196196,"spvc":[5.499,5.087,4.972,5.549,5.303,5.236,7.571,7.089,6.966,9.135,8.306,8.108],"cnn":[6.384,6.448,6.412,6.278,6.321,6.304,6.221,6.233,6.19,6.191,6.264,6.172],"ours":[6.234,6.178,6.184,6.193,6.211,6.199,6.147,6.124,6.159,6.172,6.116,6.168]},"cond7":{"names":["原图","变暗×0.7","变亮×1.3","低对比×0.7","高对比×1.3","模糊σ=10","模糊σ=20"],"spvc":[82.1,101.39,82.23,88.91,76.44,85.34,94.65],"cam_gray":[1.47,126.74,46.38,39.46,21.16,26.48,72.46],"gen_gray":[117.89,143.79,155.52,135.1,107.97,124.17,141.79],"ours":[2.65,4.0,5.65,4.36,6.34,221.73,293.86]},"cdf":{"y":[0.02,0.82,1.62,2.42,3.24,4.04,4.84,5.66,6.46,7.26,8.08,8.88,9.68,10.5,11.3,12.1,12.92,13.72,14.52,15.32,16.14,16.94,17.74,18.56,19.36,20.16,20.98,21.78,22.58,23.4,24.2,25.0,25.82,26.62,27.42,28.24,29.04,29.84,30.64,31.46,32.26,33.06,33.88,34.68,35.48,36.3,37.1,37.9,38.72,39.52,40.32,41.14,41.94,42.74,43.54,44.36,45.16,45.96,46.78,47.58,48.38,49.2,50.0,50.8,51.62,52.42,53.22,54.04,54.84,55.64,56.46,57.26,58.06,58.86,59.68,60.48,61.28,62.1,62.9,63.7,64.52,65.32,66.12,66.94,67.74,68.54,69.36,70.16,70.96,71.76,72.58,73.38,74.18,75.0,75.8,76.6,77.42,78.22,79.02,79.84,80.64,81.44,82.26,83.06,83.86,84.68,85.48,86.28,87.08,87.9,88.7,89.5,90.32,91.12,91.92,92.74,93.54,94.34,95.16,95.96,96.76,97.58,98.38,99.18,100.0],"ours_x":[6.846,7.689,7.852,8.005,8.083,8.176,8.273,8.335,8.418,8.47,8.528,8.58,8.64,8.703,8.76,8.816,8.869,8.909,8.952,8.99,9.027,9.067,9.108,9.145,9.178,9.212,9.267,9.302,9.332,9.383,9.416,9.441,9.475,9.517,9.548,9.587,9.619,9.666,9.695,9.726,9.76,9.79,9.817,9.846,9.876,9.912,9.948,9.98,10.011,10.052,10.087,10.117,10.15,10.186,10.226,10.26,10.295,10.339,10.374,10.411,10.437,10.473,10.517,10.55,10.59,10.626,10.676,10.723,10.767,10.801,10.849,10.884,10.92,10.958,10.992,11.03,11.067,11.113,11.147,11.187,11.227,11.254,11.296,11.343,11.387,11.452,11.512,11.568,11.624,11.701,11.764,11.825,11.891,11.959,12.035,12.111,12.212,12.315,12.414,12.521,12.623,12.721,12.795,12.878,12.958,13.05,13.144,13.242,13.324,13.441,13.576,13.662,13.776,13.891,13.999,14.14,14.288,14.457,14.682,14.87,15.068,15.445,15.749,16.329,17.488],"spvc_x":[73.033,73.246,73.408,73.493,73.602,73.769,73.79,73.85,73.952,74.035,74.156,90.579,90.586,90.59,90.592,90.604,90.611,90.622,90.65,90.658,90.689,97.345,97.349,97.352,97.354,97.356,97.359,97.362,97.365,97.369,97.39,97.643,97.807,98.014,98.182,98.359,98.54,98.701,98.906,99.154,99.717,107.201,107.203,107.221,107.252,107.279,107.284,107.288,107.298,107.34,107.384,107.389,117.819,117.828,117.842,117.849,117.88,117.888,117.892,117.895,117.898,209.537,210.039,210.537,211.617,212.242,212.669,213.055,213.387,213.871,214.689,215.312,223.459,223.982,224.377,224.73,224.95,225.12,225.82,226.093,226.509,226.937,238.737,244.226,246.932,249.391,250.985,252.229,253.962,255.941,257.593,259.176,260.731,263.968,266.596,269.631,273.231,275.939,279.654,281.886,285.164,287.715,289.961,292.141,294.668,297.158,299.995,302.772,303.217,303.77,304.027,304.291,305.011,305.839,306.359,306.718,307.03,307.585,308.143,310.123,311.026,314.201,318.0,324.196,335.078],"q_ours":14.67,"q_spvc":313.24},"action_ep0":{"spvt_act":[-0.72,-0.05,-0.77,-0.54,-0.54,-0.61,-0.21,-1.02,-0.0,-0.12,-0.59,-1.01,-0.97,-0.24,-0.17,-0.64,-0.54,-0.03,-0.56,-0.77,0.26,-0.79,0.28,-0.07,-0.56,0.08,-0.58,0.09,0.12,-0.12,0.16,-0.13,-0.33,-0.14,-0.29,-0.45,-0.84,-0.03,-0.01,-0.06,0.02,-0.2,0.05,0.09,-0.58,0.07,-0.2,-0.19,-0.93,-0.14,0.04,-0.14,0.04,-0.07,0.25,-0.11,-0.18,-0.18,0.1,-0.12,0.25,-0.45,0.15,-0.18,0.01,-0.11,0.11,-0.07,-0.11,0.11,-0.26,0.23,-0.36,-0.07,-0.23,-0.83,0.15,0.18,0.28,0.27,-0.61,0.28,0.27,-0.72,0.32,0.27,-0.56,0.2,0.56,0.04,-0.0,-0.36,-0.56,0.18,0.5,-0.46,0.5,-0.74,0.33,0.05,-0.59,0.3,0.68,-0.05,-0.74,0.19,0.54,-0.74,0.19,0.54,-0.74,0.19,0.54,-0.3,-0.59,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62,0.21,0.41,-0.62],"spvt_cen":[-1.78,-1.7,-1.9,-1.79,-1.75,-1.69,-1.59,-1.64,-1.31,-1.46,-1.6,-1.48,-1.1,-0.77,-0.8,-0.91,-0.73,-0.55,-0.7,-0.52,-0.23,-0.51,-0.17,-0.47,-0.57,-0.35,-0.54,-0.29,-0.47,-0.68,-0.73,-0.96,-1.01,-0.93,-0.96,-0.89,-0.71,-0.34,-0.4,-0.46,-0.51,-0.59,-0.55,-0.65,-0.77,-0.52,-0.62,-0.57,-0.51,-0.04,-0.0,-0.06,-0.01,-0.07,-0.06,-0.24,-0.21,-0.14,-0.07,-0.15,-0.11,-0.27,-0.06,-0.16,-0.09,-0.11,-0.08,-0.15,-0.14,-0.1,-0.17,-0.06,-0.2,-0.04,-0.02,0.09,0.37,0.31,0.24,0.13,0.03,0.24,0.14,0.03,0.29,0.18,0.08,0.27,0.2,-0.04,-0.07,-0.09,0.08,0.28,0.22,0.01,0.2,-0.02,0.28,0.16,0.13,0.34,0.25,-0.05,-0.03,0.27,0.21,-0.04,0.27,0.21,-0.04,0.27,0.21,-0.04,0.1,0.32,0.25,0.09,0.32,0.25,0.09,0.32,0.25,0.08,0.32,0.25,0.08,0.32,0.25,0.08,0.32,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08,0.31,0.25,0.08],"ours_act":[-13.699999809265137,-12.100000381469727,-6.789999961853027,-2.690000057220459,-2.25,-5.699999809265137,-3.700000047683716,2.009999990463257,-1.7699999809265137,1.9299999475479126,1.0700000524520874,-0.949999988079071,1.350000023841858,-0.8799999952316284,0.8500000238418579,1.2999999523162842,0.10999999940395355,-0.9399999976158142,-0.18000000715255737,2.130000114440918,2.819999933242798,-5.309999942779541,3.049999952316284,3.690000057220459,-1.100000023841858,-1.600000023841858,0.4099999964237213,2.4200000762939453,0.05000000074505806,-1.4700000286102295,4.199999809265137,0.1899999976158142,1.4299999475479126,1.7999999523162842,3.2100000381469727,-1.5199999809265137,0.8500000238418579,2.180000066757202,-0.5299999713897705,-1.8799999952316284,2.799999952316284,0.6000000238418579,-3.2100000381469727,1.059999942779541,-1.5,5.039999961853027,4.300000190734863,3.7300000190734863,2.259999990463257,-4.300000190734863,-1.2999999523162842,0.1899999976158142,0.5699999928474426,-0.3499999940395355,1.2599999904632568,-2.25,-0.8100000023841858,-1.9500000476837158,4.869999885559082,1.1399999856948853,-1.6299999952316284,0.3199999928474426,-0.8899999856948853,-1.6799999475479126,0.07000000029802322,-3.559999942779541,1.0399999618530273,-1.809999942779541,1.100000023841858,-1.9700000286102295,4.199999809265137,-1.2999999523162842,-4.059999942779541,-2.8499999046325684,-3.4800000190734863,-2.140000104904175,1.8300000429153442,0.27000001072883606,1.159999966621399,-1.5,-1.149999976158142,0.019999999552965164,0.20000000298023224,-0.15000000596046448,-2.7200000286102295,-1.2200000286102295,-3.950000047683716,3.0199999809265137,-0.8999999761581421,1.7300000190734863,-2.819999933242798,4.400000095367432,2.490000009536743,3.2100000381469727,0.10000000149011612,0.17000000178813934,1.409999966621399,0.6700000166893005,2.140000104904175,0.3199999928474426,1.2400000095367432,-0.2199999988079071,-0.6200000047683716,0.14000000059604645,-2.5399999618530273,-0.46000000834465027,0.009999999776482582,1.350000023841858,-0.5,-1.2899999618530273,1.309999942779541,-1.2899999618530273,1.309999942779541,0.05000000074505806,-0.05000000074505806,-0.699999988079071,0.15000000596046448,-1.309999942779541,0.3199999928474426,1.5700000524520874,-2.200000047683716,0.5,0.3199999928474426,2.4600000381469727,-1.5499999523162842,-1.0299999713897705,0.8600000143051147,1.7000000476837158,-1.409999966621399,-1.0,1.7899999618530273,-1.8600000143051147,0.8600000143051147,2.059999942779541,0.6600000262260437,2.5,0.019999999552965164,-0.07999999821186066,0.019999999552965164,3.2200000286102295,6.090000152587891,-3.390000104904175,-0.36000001430511475,-0.14000000059604645,-0.5099999904632568,-1.7400000095367432,-3.4800000190734863,5.25,-1.2300000190734863,-0.9300000071525574,-1.909999966621399,0.699999988079071,-4.289999961853027,0.41999998688697815,-1.8899999856948853,-2.9600000381469727,-3.0799999237060547,0.5600000023841858,-0.05000000074505806,0.2199999988079071]},"reach":{"th_lim":17.189,"cell_spans":[[7,[75,78],[86,88]],[8,[65,91],[97,99]],[9,[56,101]],[10,[54,104],[107,108]],[11,[44,112]],[12,[43,114]],[13,[42,116]],[14,[32,118]],[15,[32,121]],[16,[31,122]],[17,[30,123]],[18,[22,124]],[19,[20,124]],[20,[20,126]],[21,[19,126]],[22,[18,127]],[23,[11,127]],[24,[10,127]],[25,[8,128]],[26,[8,128]],[27,[7,128]],[28,[6,128]],[29,[0,128]],[30,[0,128]],[31,[0,128]],[32,[0,128]],[33,[0,128]],[34,[0,128]],[35,[0,128]],[36,[0,128]],[37,[0,128]],[38,[0,128]],[39,[0,128]],[40,[0,128]],[41,[0,128]],[42,[0,128]],[43,[0,128]],[44,[0,128]],[45,[0,128]],[46,[0,128]],[47,[0,128]],[48,[0,128]],[49,[0,128]],[50,[0,128]],[51,[0,128]],[52,[0,128]],[53,[0,128]],[54,[0,128]],[55,[0,128]],[56,[0,128]],[57,[0,128]],[58,[0,128]],[59,[0,128]],[60,[0,128]],[61,[0,128]],[62,[0,128]],[63,[0,128]],[64,[0,128]],[65,[0,128]],[66,[0,128]],[67,[0,128]],[68,[0,128]],[69,[0,128]],[70,[0,128]],[71,[0,128]],[72,[0,128]],[73,[0,128]],[74,[0,128]],[75,[0,128]],[76,[0,128]],[77,[0,128]],[78,[0,128]],[79,[0,128]],[80,[0,128]],[81,[0,128]],[82,[0,128]],[83,[0,128]],[84,[0,128]],[85,[0,128]],[86,[0,128]],[87,[0,128]],[88,[0,128]],[89,[0,128]],[90,[0,128]],[91,[0,128]],[92,[0,128]],[93,[0,128]],[94,[0,128]],[95,[0,128]],[96,[0,128]],[97,[0,128]],[98,[0,128]],[99,[0,128]],[100,[0,128]],[101,[0,128]],[102,[0,122]],[103,[0,121]],[104,[0,121]],[105,[0,120]],[106,[1,118]],[107,[1,117]],[108,[1,110]],[109,[2,109]],[110,[2,109]],[111,[4,108]],[112,[4,106]],[113,[5,98]],[114,[6,97]],[115,[7,97]],[116,[10,96]],[117,[12,86]],[118,[14,85]],[119,[16,85]],[120,[24,74]],[121,[27,73]],[122,[29,31],[37,63]],[123,[40,42],[50,53]]],"b1_poly":[[-66.27,-1.44],[-66.13,-1.66],[-65.85,-2.1],[-65.66,-2.54],[-65.36,-2.98],[-65.11,-3.21],[-64.84,-3.65],[-64.5,-4.03],[-64.16,-4.31],[-63.79,-4.75],[-63.49,-4.97],[-63.05,-5.42],[-62.78,-5.64],[-62.22,-6.08],[-61.91,-6.3],[-61.29,-6.74],[-60.9,-6.96],[-60.26,-7.41],[-59.86,-7.63],[-59.37,-7.93],[-58.7,-8.29],[-58.23,-8.51],[-57.66,-8.82],[-56.9,-9.18],[-56.4,-9.4],[-55.86,-9.62],[-55.1,-9.94],[-54.25,-10.26],[-53.58,-10.5],[-52.94,-10.72],[-52.26,-10.94],[-51.53,-11.17],[-50.77,-11.39],[-49.97,-11.61],[-49.12,-11.83],[-48.2,-12.05],[-47.21,-12.27],[-46.15,-12.49],[-44.99,-12.71],[-43.99,-12.88],[-43.14,-13.03],[-42.29,-13.16],[-40.73,-13.38],[-39.72,-13.5],[-38.87,-13.61],[-37.16,-13.78],[-36.31,-13.87],[-34.6,-14.01],[-33.74,-14.09],[-32.04,-14.19],[-31.18,-14.26],[-29.47,-14.36],[-27.76,-14.43],[-26.91,-14.49],[-25.2,-14.56],[-23.49,-14.6],[-21.78,-14.65],[-20.69,-14.7],[-19.22,-14.74],[-17.51,-14.78],[-15.8,-14.8],[-14.1,-14.81],[-12.39,-14.83],[-10.68,-14.86],[-8.97,-14.89],[-7.99,-14.92],[-6.41,-14.94],[-4.7,-14.96],[-2.99,-14.98],[-1.28,-14.99],[0.43,-15.0],[2.14,-15.01],[3.84,-15.01],[5.55,-15.03],[7.26,-15.04],[8.97,-15.07],[10.68,-15.11],[11.64,-15.15],[13.24,-15.17],[14.95,-15.19],[16.66,-15.21],[18.37,-15.21],[20.08,-15.23],[21.78,-15.24],[23.49,-15.26],[25.2,-15.28],[26.91,-15.32],[28.26,-15.37],[29.47,-15.38],[31.18,-15.39],[32.89,-15.41],[34.6,-15.41],[36.31,-15.41],[38.02,-15.4],[39.72,-15.39],[41.13,-15.37],[42.29,-15.31],[43.99,-15.26],[45.7,-15.22],[47.16,-15.15],[48.27,-15.05],[49.97,-14.93],[50.83,-14.83],[52.01,-14.7],[53.39,-14.5],[54.25,-14.35],[55.1,-14.18],[55.95,-13.98],[56.81,-13.76],[57.66,-13.5],[58.52,-13.2],[59.15,-12.93],[59.69,-12.71],[60.23,-12.46],[60.95,-12.05],[61.37,-11.83],[61.93,-11.47],[62.37,-11.17],[62.79,-10.85],[63.21,-10.5],[63.64,-10.11],[63.92,-9.84],[64.26,-9.4],[64.53,-9.18],[64.88,-8.73],[65.13,-8.29],[65.35,-8.07],[65.63,-7.63],[65.83,-7.19],[66.04,-6.74],[66.21,-6.52],[66.41,-6.08],[66.58,-5.64],[66.68,-5.2],[66.79,-4.75],[66.94,-4.31],[67.06,-4.04],[67.14,-3.65],[67.21,-3.21],[67.26,-2.76],[67.29,-2.32],[67.3,-1.88],[67.29,-1.44],[67.25,-0.99],[67.19,-0.55],[67.1,-0.11],[67.02,0.11],[66.82,0.55],[66.68,0.99],[66.56,1.44],[66.34,1.88],[66.21,2.12],[65.86,2.54],[65.64,2.98],[65.35,3.36],[65.03,3.65],[64.72,4.09],[64.5,4.32],[64.04,4.75],[63.64,5.11],[63.24,5.42],[62.79,5.8],[62.38,6.08],[61.93,6.41],[61.43,6.74],[61.07,6.96],[60.32,7.41],[59.88,7.63],[59.37,7.91],[58.6,8.29],[58.12,8.51],[57.6,8.73],[56.81,9.08],[55.99,9.4],[55.38,9.62],[54.75,9.84],[54.07,10.06],[53.39,10.28],[52.54,10.54],[51.68,10.78],[50.83,11.0],[49.97,11.21],[49.12,11.41],[48.22,11.61],[47.15,11.83],[45.99,12.05],[44.85,12.25],[43.99,12.4],[43.14,12.53],[41.9,12.71],[40.58,12.88],[39.72,13.0],[38.47,13.16],[37.16,13.29],[36.31,13.39],[34.6,13.54],[33.74,13.64],[32.04,13.77],[31.18,13.85],[29.47,13.96],[28.62,14.04],[26.91,14.15],[25.2,14.26],[24.35,14.31],[22.64,14.38],[21.05,14.48],[20.08,14.53],[18.37,14.58],[16.66,14.65],[15.8,14.72],[14.1,14.78],[12.39,14.81],[10.68,14.88],[9.82,14.93],[8.12,14.99],[6.41,15.01],[4.7,15.05],[2.99,15.12],[2.14,15.16],[0.43,15.21],[-1.28,15.22],[-2.99,15.24],[-4.7,15.28],[-6.41,15.37],[-7.26,15.38],[-8.97,15.42],[-10.68,15.43],[-12.39,15.45],[-14.1,15.46],[-15.8,15.49],[-17.51,15.53],[-18.94,15.59],[-20.08,15.6],[-21.78,15.63],[-23.49,15.65],[-25.2,15.65],[-26.91,15.66],[-28.62,15.67],[-30.33,15.67],[-32.04,15.68],[-33.74,15.69],[-35.45,15.7],[-37.16,15.7],[-38.87,15.69],[-40.58,15.68],[-42.29,15.66],[-43.99,15.6],[-44.85,15.52],[-46.56,15.45],[-47.56,15.37],[-49.12,15.22],[-49.97,15.1],[-51.39,14.92],[-52.54,14.74],[-53.39,14.58],[-54.25,14.4],[-55.1,14.19],[-55.95,13.97],[-56.81,13.71],[-57.66,13.42],[-58.3,13.16],[-58.87,12.93],[-59.37,12.7],[-60.19,12.27],[-60.59,12.05],[-61.08,11.74],[-61.55,11.39],[-61.93,11.13],[-62.38,10.72],[-62.79,10.39],[-63.13,10.06],[-63.47,9.62],[-63.74,9.4],[-64.07,8.95],[-64.38,8.51],[-64.59,8.29],[-64.88,7.85],[-65.06,7.41],[-65.35,7.06],[-65.53,6.74],[-65.74,6.3],[-65.87,5.86],[-66.09,5.42],[-66.23,5.2],[-66.39,4.75],[-66.53,4.31],[-66.63,3.87],[-66.69,3.43],[-66.75,2.98],[-66.82,2.54],[-66.86,2.1],[-66.88,1.66],[-66.86,1.22],[-66.82,0.77],[-66.75,0.33],[-66.68,-0.11],[-66.6,-0.55],[-66.46,-0.99],[-66.27,-1.44]],"boxes_ibp":[[35.0,35.0,-3.5,-3.5],[33.47,33.47,-6.81,-0.19],[30.51,33.39,-10.12,3.12],[26.12,34.75,-13.42,6.42],[20.32,37.55,-16.73,9.73],[13.12,41.77,-20.04,13.04],[4.55,47.41,-23.35,16.35],[-5.36,54.45,-26.66,19.66],[-16.57,62.86,-29.96,22.96],[-29.06,72.61,-33.27,26.27],[-42.77,83.68,-36.58,29.58],[-57.67,96.02,-39.89,32.89],[-73.7,109.59,-43.2,36.2],[-90.82,124.36,-46.5,39.5],[-108.95,140.26,-49.81,42.81],[-128.05,157.25,-53.12,46.12],[-148.05,175.27,-56.43,49.43],[-168.88,194.26,-59.74,52.74],[-190.47,214.16,-63.04,56.04],[-212.75,234.89,-66.35,59.35],[-235.65,256.4,-69.66,62.66],[-259.1,278.61,-72.97,65.97],[-283.0,301.44,-76.28,69.28],[-307.29,324.82,-79.58,72.58],[-331.87,348.68,-82.89,75.89],[-356.68,372.92,-86.2,79.2]],"boxes_crown":[[35.0,35.0,-3.5,-3.5],[33.47,33.47,-3.25,-3.11],[32.05,32.12,-3.13,-2.76],[30.69,30.91,-3.03,-2.37],[29.37,29.88,-3.06,-1.84],[28.03,29.08,-3.62,-1.03],[26.45,28.63,-6.93,1.71],[23.44,29.37,-10.23,5.01],[19.0,31.56,-13.54,8.32],[13.14,35.18,-16.85,11.63],[5.9,40.22,-20.16,14.94],[-2.72,46.66,-23.47,18.25],[-12.67,54.49,-26.77,21.55],[-23.94,63.67,-30.08,24.86],[-36.47,74.19,-33.39,28.17],[-50.23,85.99,-36.7,31.48],[-65.17,99.04,-40.01,34.79],[-81.24,113.31,-43.31,38.09],[-98.39,128.73,-46.62,41.4],[-116.56,145.26,-49.93,44.71],[-135.69,162.85,-53.24,48.02],[-155.72,181.43,-56.55,51.33],[-176.58,200.95,-59.85,54.63],[-198.19,221.34,-63.16,57.94],[-220.5,242.53,-66.47,61.25],[-243.42,264.44,-69.78,64.56]],"boxes_s1":[[35.0,35.0,-3.5,-3.5],[33.47,33.47,-6.67,-2.29],[30.57,32.48,-9.98,0.09],[26.24,32.51,-13.29,3.39],[20.49,33.99,-16.59,6.7],[13.35,36.91,-19.9,10.01],[4.84,41.25,-23.21,13.32],[-5.01,47.01,-26.52,16.63],[-16.17,54.17,-29.83,19.93],[-28.61,62.69,-33.13,23.24],[-42.27,72.55,-36.44,26.55],[-57.12,83.73,-39.75,29.86],[-73.11,96.17,-43.06,33.16],[-90.17,109.85,-46.37,36.47],[-108.27,124.71,-49.67,39.78],[-127.33,140.71,-52.98,43.09],[-147.29,157.79,-56.29,46.4],[-168.08,175.89,-59.6,49.7],[-189.65,194.96,-62.91,53.01],[-211.9,214.93,-66.21,56.32],[-234.78,235.73,-69.52,59.63],[-258.2,257.3,-72.83,62.94],[-282.09,279.56,-76.14,66.24],[-306.36,302.44,-79.45,69.55],[-330.93,325.87,-82.75,72.86],[-355.73,349.76,-86.06,76.17]],"boxes_s4":[[35.0,35.0,-3.5,-3.5],[33.47,33.47,-6.67,-2.29],[30.57,32.48,-9.39,-0.66],[26.49,32.19,-11.89,1.35],[21.34,32.78,-14.32,3.75],[15.16,34.41,-16.84,6.57],[7.92,37.27,-19.61,9.88],[-0.47,41.56,-22.8,13.19],[-10.16,47.26,-26.11,16.49],[-21.16,54.36,-29.41,19.8],[-33.44,62.83,-32.72,23.11],[-46.95,72.64,-36.03,26.42],[-61.66,83.77,-39.34,29.73],[-77.51,96.16,-42.65,33.03],[-94.44,109.79,-45.95,36.34],[-112.41,124.61,-49.26,39.65],[-131.36,140.56,-52.57,42.96],[-151.21,157.59,-55.88,46.27],[-171.91,175.66,-59.19,49.57],[-193.38,194.69,-62.49,52.88],[-215.55,214.62,-65.8,56.19],[-238.35,235.4,-69.11,59.5],[-261.71,256.94,-72.42,62.81],[-285.54,279.17,-75.73,66.11],[-309.77,302.03,-79.03,69.42],[-334.32,325.44,-82.34,72.73]],"trajs_ours":[[[35.0,-3.5],[33.47,-4.38],[31.56,-4.9],[29.43,-5.15],[27.18,-5.21],[24.91,-5.12],[22.69,-4.92],[20.54,-4.66],[18.51,-4.36],[16.61,-4.03],[14.85,-3.69],[13.24,-3.36],[11.78,-3.03],[10.45,-2.72],[9.27,-2.43],[8.21,-2.16],[7.26,-1.91],[6.43,-1.69],[5.69,-1.48],[5.05,-1.3],[4.48,-1.13],[3.99,-0.98],[3.56,-0.85],[3.19,-0.74],[2.86,-0.64],[2.59,-0.55],[2.35,-0.47],[2.14,-0.4],[1.97,-0.34],[1.82,-0.29],[1.69,-0.25],[1.58,-0.21],[1.49,-0.18],[1.41,-0.15],[1.35,-0.13],[1.3,-0.1],[1.25,-0.09],[1.21,-0.07],[1.18,-0.06],[1.15,-0.05],[1.13,-0.04],[1.11,-0.03],[1.1,-0.03],[1.09,-0.02],[1.08,-0.02],[1.07,-0.02],[1.06,-0.01],[1.06,-0.01],[1.05,-0.01],[1.05,-0.01],[1.05,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0]],[[55.0,-5.5],[52.6,-6.93],[49.59,-7.77],[46.21,-8.19],[42.65,-8.29],[39.05,-8.15],[35.5,-7.85],[32.08,-7.44],[28.85,-6.96],[25.82,-6.43],[23.02,-5.89],[20.45,-5.36],[18.12,-4.83],[16.01,-4.34],[14.12,-3.87],[12.43,-3.44],[10.93,-3.04],[9.6,-2.68],[8.43,-2.35],[7.41,-2.06],[6.51,-1.8],[5.72,-1.56],[5.04,-1.35],[4.45,-1.17],[3.94,-1.01],[3.5,-0.87],[3.12,-0.74],[2.79,-0.64],[2.52,-0.54],[2.28,-0.46],[2.08,-0.39],[1.91,-0.33],[1.76,-0.28],[1.64,-0.24],[1.53,-0.2],[1.45,-0.17],[1.37,-0.14],[1.31,-0.12],[1.26,-0.1],[1.22,-0.08],[1.19,-0.07],[1.16,-0.05],[1.13,-0.04],[1.11,-0.04],[1.1,-0.03],[1.08,-0.02],[1.07,-0.02],[1.07,-0.02],[1.06,-0.01],[1.05,-0.01],[1.05,-0.01],[1.05,-0.01],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0]],[[-55.0,5.5],[-52.6,7.09],[-49.52,8.06],[-46.01,8.55],[-42.29,8.7],[-38.51,8.6],[-34.77,8.3],[-31.16,7.88],[-27.74,7.37],[-24.53,6.81],[-21.57,6.23],[-18.85,5.65],[-16.39,5.09],[-14.17,4.55],[-12.19,4.05],[-10.42,3.58],[-8.86,3.16],[-7.48,2.77],[-6.28,2.42],[-5.22,2.1],[-4.31,1.82],[-3.51,1.58],[-2.82,1.36],[-2.23,1.17],[-1.72,1.0],[-1.29,0.85],[-0.91,0.73],[-0.6,0.62],[-0.33,0.52],[-0.1,0.44],[0.09,0.37],[0.26,0.31],[0.39,0.26],[0.51,0.22],[0.61,0.18],[0.69,0.15],[0.75,0.13],[0.81,0.1],[0.85,0.09],[0.89,0.07],[0.92,0.06],[0.95,0.05],[0.97,0.04],[0.98,0.03],[1.0,0.02],[1.01,0.02],[1.01,0.02],[1.02,0.01],[1.03,0.01],[1.03,0.01],[1.03,0.01],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0]],[[50.0,4.5],[51.96,1.19],[52.48,-2.12],[51.56,-4.5],[49.6,-6.04],[46.96,-6.98],[43.92,-7.49],[40.67,-7.66],[37.33,-7.6],[34.02,-7.37],[30.82,-7.02],[27.76,-6.59],[24.89,-6.11],[22.23,-5.62],[19.78,-5.12],[17.55,-4.63],[15.53,-4.17],[13.72,-3.73],[12.09,-3.32],[10.65,-2.94],[9.37,-2.59],[8.24,-2.28],[7.24,-2.0],[6.37,-1.74],[5.61,-1.52],[4.95,-1.32],[4.37,-1.14],[3.88,-0.98],[3.45,-0.85],[3.08,-0.73],[2.76,-0.62],[2.49,-0.53],[2.26,-0.45],[2.06,-0.38],[1.89,-0.33],[1.75,-0.28],[1.63,-0.23],[1.53,-0.2],[1.44,-0.16],[1.37,-0.14],[1.31,-0.11],[1.26,-0.1],[1.22,-0.08],[1.19,-0.07],[1.16,-0.05],[1.13,-0.04],[1.11,-0.04],[1.1,-0.03],[1.08,-0.02],[1.07,-0.02],[1.07,-0.02],[1.06,-0.01],[1.05,-0.01],[1.05,-0.01],[1.05,-0.01],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,0.0]],[[-50.0,-4.5],[-51.96,-1.19],[-52.48,2.12],[-51.56,4.66],[-49.53,6.31],[-46.78,7.33],[-43.59,7.88],[-40.16,8.09],[-36.64,8.04],[-33.15,7.8],[-29.76,7.43],[-26.52,6.97],[-23.49,6.46],[-20.68,5.92],[-18.1,5.39],[-15.75,4.86],[-13.63,4.36],[-11.73,3.88],[-10.04,3.44],[-8.54,3.03],[-7.22,2.66],[-6.06,2.33],[-5.04,2.03],[-4.16,1.76],[-3.39,1.52],[-2.73,1.32],[-2.15,1.13],[-1.66,0.97],[-1.24,0.83],[-0.87,0.71],[-0.56,0.6],[-0.3,0.51],[-0.08,0.43],[0.11,0.36],[0.27,0.31],[0.4,0.26],[0.52,0.22],[0.61,0.18],[0.69,0.15],[0.75,0.12],[0.81,0.1],[0.85,0.08],[0.89,0.07],[0.92,0.06],[0.94,0.05],[0.96,0.04],[0.98,0.03],[0.99,0.02],[1.01,0.02],[1.01,0.02],[1.02,0.01],[1.03,0.01],[1.03,0.01],[1.03,0.01],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0],[1.04,-0.0]]],"horizons":[5,10,20,40,80,160,200],"cert_bg":[2000,2000,0,0,0,0,0],"cert_sl":[2000,1900,0,0,0,0,0],"cert_s1":[1225,0,0,0,0,0,0],"cert_s4":[1667,0,0,0,0,0,0],"cert_ours":[2000,2000,2000,2000,2000,2000,2000]},"lane_tols":{"tols":[3,5,6,8,10],"spvt":[14.8,23.8,30.8,36.8,45.0],"ours_rep":[0.0,31.2,92.8,100.0,100.0],"ours_init":[9.8,78.6,99.6,100.0,100.0]},"curve_pts":{"spvc":[[47.41,5.68],[44.89,0.55],[39.06,5.34],[67.67,6.75],[35.41,10.76],[59.0,9.06],[71.97,1.89],[62.6,5.56],[52.98,0.21],[46.36,7.73],[50.9,0.18],[68.05,1.08],[63.87,4.43],[42.64,6.82],[33.26,7.67],[64.05,3.44],[51.16,5.04],[48.81,4.65],[32.9,0.47],[56.87,1.18],[49.82,6.61],[63.95,4.67],[50.12,4.58],[70.0,2.43],[42.58,5.0],[70.21,8.64],[65.77,5.48],[53.44,6.11],[47.56,4.85],[53.99,1.92],[45.03,1.75],[58.47,1.44],[65.17,3.79],[32.96,3.14],[44.69,5.71],[50.3,2.62],[46.52,6.61],[30.11,8.23],[46.7,4.03],[73.71,4.42],[33.26,6.03],[63.51,5.29],[48.02,2.38],[45.66,3.28],[35.05,3.67],[68.67,5.38],[49.57,5.18],[65.99,1.35],[47.31,2.71],[44.89,4.01],[61.88,1.2],[44.81,3.36],[63.11,1.24],[50.27,7.09],[56.98,7.88],[59.23,5.86],[55.48,6.7],[41.59,2.44],[57.04,4.93],[74.69,3.26],[47.77,5.97],[68.9,5.27],[66.29,2.15],[55.05,7.98],[42.91,7.87],[62.9,4.46],[71.41,1.3],[56.95,4.1],[77.7,1.28],[66.48,6.83],[39.35,5.41],[55.96,6.41],[61.3,7.69],[48.18,2.85],[43.62,3.29],[43.45,5.42],[63.51,7.78],[57.31,8.03],[45.22,4.4],[42.41,2.57],[51.74,5.13],[57.1,6.15],[63.58,6.35],[55.98,5.8],[44.01,2.77],[66.66,4.19],[53.7,4.95],[49.99,2.71],[70.97,5.87],[27.23,1.55],[62.52,8.91],[50.59,6.16],[53.41,4.53],[60.5,6.2],[48.76,1.05],[50.61,6.58],[53.69,1.03],[61.75,6.71],[53.66,2.97],[46.26,3.77],[53.8,7.13],[31.28,2.95],[51.42,5.4],[52.35,1.52],[44.7,1.79],[60.41,1.85],[66.73,0.39],[38.38,3.59],[49.62,2.71],[59.2,6.74],[44.95,4.23],[64.25,3.96],[56.44,7.61],[72.89,0.14],[59.4,6.25],[30.76,0.61],[33.33,4.47],[75.49,6.51],[59.94,1.89],[44.38,5.51],[51.87,1.99],[43.51,10.47],[69.26,1.85],[51.91,2.85],[55.15,2.93],[57.29,8.54],[49.76,5.93],[41.36,0.75],[52.81,5.61],[44.6,9.34],[53.52,5.31],[60.77,1.69],[68.32,4.64],[43.45,3.17],[41.84,1.38],[50.93,7.42],[71.05,0.91],[73.14,9.13],[50.15,0.28],[62.2,10.98],[61.54,7.32],[43.72,5.41],[53.55,4.48],[57.57,7.36],[69.84,2.85],[41.52,5.59],[45.43,7.89],[46.88,5.16],[53.66,5.69],[46.66,8.54],[46.55,3.79],[52.37,2.28],[52.73,0.69],[67.67,1.66],[46.46,5.05],[63.89,5.23],[60.44,6.99],[51.15,0.48],[52.01,0.58],[52.3,6.73],[56.8,6.37],[56.86,2.38],[66.94,5.72],[60.47,9.7],[55.56,7.24],[74.04,7.32],[57.65,4.31],[74.3,6.01],[51.76,3.28],[62.76,1.36],[62.98,6.53],[64.19,3.56],[54.67,2.11],[65.15,2.48],[71.94,4.01],[74.37,3.07],[46.53,4.38],[57.65,5.6],[39.62,3.5],[61.44,5.37],[47.62,3.42],[39.37,3.9],[62.73,4.47],[55.31,3.98],[64.22,4.78],[60.97,1.46],[47.81,1.82],[54.3,9.94],[60.22,7.62],[57.27,8.7],[62.77,3.52],[34.58,6.65],[50.53,1.75],[53.24,4.59],[54.5,2.53],[56.23,6.76],[72.09,6.2],[35.13,8.48],[49.49,4.95],[78.14,1.67]],"spvt":[[15.02,5.68],[19.44,0.91],[20.61,5.33],[35.94,6.79],[12.44,11.37],[30.51,9.06],[31.38,1.93],[22.03,6.05],[27.74,0.2],[13.26,7.72],[26.14,0.24],[22.72,1.06],[21.62,4.42],[16.59,6.8],[16.31,7.48],[23.03,3.43],[18.27,5.01],[19.04,4.6],[18.15,0.51],[22.98,0.93],[14.1,7.71],[21.15,4.63],[20.38,4.57],[24.55,2.4],[10.92,4.98],[22.03,9.17],[15.41,5.46],[16.75,6.66],[19.35,4.86],[22.58,1.98],[15.11,1.88],[18.86,1.53],[26.53,3.78],[15.24,3.67],[17.62,5.22],[16.2,2.62],[22.12,6.6],[17.49,8.46],[11.6,5.05],[44.64,4.41],[10.41,6.77],[26.63,5.32],[15.02,2.88],[20.03,3.26],[17.38,3.65],[18.65,5.47],[22.37,4.84],[14.65,2.33],[19.84,2.68],[20.67,4.01],[29.22,1.21],[17.42,3.34],[24.57,1.73],[22.84,7.32],[23.21,8.71],[22.37,5.84],[19.14,6.68],[24.51,2.46],[19.44,5.68],[20.1,3.2],[16.94,5.93],[18.57,5.22],[19.25,2.13],[30.35,7.91],[17.87,7.88],[34.34,4.48],[27.86,1.28],[21.79,4.08],[21.23,1.91],[29.75,6.78],[12.71,5.4],[13.85,7.53],[17.36,8.26],[14.82,2.94],[27.85,3.18],[24.86,5.33],[28.13,7.79],[30.72,8.07],[17.9,4.24],[16.38,2.75],[19.23,5.12],[21.68,6.56],[9.07,7.84],[26.02,5.76],[16.63,2.75],[20.68,4.26],[20.58,5.89],[15.77,3.13],[25.73,5.9],[19.84,1.29],[15.36,9.43],[13.41,6.51],[19.35,4.66],[30.46,6.13],[21.65,1.5],[10.09,7.33],[21.78,1.3],[19.03,6.84],[17.05,2.74],[17.07,3.76],[21.95,7.11],[21.88,2.96],[31.28,5.41],[27.49,1.31],[19.42,1.77],[18.98,1.81],[39.37,0.5],[19.96,3.43],[11.42,3.73],[23.42,6.67],[12.03,4.33],[29.58,3.81],[25.9,7.58],[22.97,0.4],[23.85,6.23],[26.39,0.58],[19.61,4.45],[20.91,6.49],[21.73,1.58],[16.82,5.38],[22.84,1.98],[21.58,11.21],[29.07,1.82],[23.16,2.81],[18.63,2.92],[30.92,8.58],[17.55,5.94],[23.5,0.72],[16.07,5.5],[24.81,9.38],[19.31,5.43],[22.62,1.88],[20.36,4.81],[30.3,3.2],[20.21,1.4],[31.19,7.46],[23.34,1.31],[31.61,9.2],[27.12,0.33],[13.87,12.32],[24.88,7.31],[18.52,5.39],[24.46,4.71],[31.66,7.36],[41.92,2.87],[17.57,5.49],[20.23,8.43],[19.0,5.14],[13.12,6.43],[10.5,9.1],[18.9,3.77],[26.73,2.26],[20.97,0.66],[16.81,1.87],[19.97,5.02],[27.75,5.19],[7.31,8.17],[20.34,0.83],[15.6,0.52],[31.67,6.76],[27.71,6.29],[11.7,2.49],[24.97,5.72],[22.0,9.78],[25.25,7.22],[29.31,7.28],[27.56,4.37],[19.87,6.16],[21.57,3.28],[22.5,1.43],[14.36,6.92],[22.38,3.54],[17.01,2.71],[34.12,2.46],[14.96,5.12],[33.36,3.05],[18.46,4.35],[16.22,5.73],[20.54,3.49],[10.58,6.72],[16.42,3.44],[18.22,3.87],[27.35,4.46],[17.36,3.94],[26.61,4.82],[19.1,1.84],[23.19,1.81],[27.32,10.45],[30.89,7.6],[29.2,8.73],[21.5,3.51],[18.42,6.84],[23.18,1.72],[11.0,5.58],[27.57,2.53],[18.0,6.7],[28.78,5.72],[20.2,8.33],[19.8,4.93],[32.03,1.94]],"own_original":[[22.5,5.73],[26.29,1.04],[23.9,5.37],[41.8,6.77],[22.22,11.14],[32.17,9.17],[43.81,2.13],[39.3,6.12],[28.8,0.29],[25.47,7.73],[27.61,0.21],[44.28,1.08],[33.92,4.42],[27.88,6.83],[16.15,7.53],[36.57,3.44],[27.8,5.04],[32.95,4.67],[19.15,0.38],[31.49,1.2],[36.27,7.27],[39.53,4.61],[25.9,4.58],[39.38,2.4],[23.17,5.01],[45.26,9.09],[34.87,5.47],[26.69,6.63],[24.84,4.85],[32.23,2.04],[24.83,1.74],[26.7,1.5],[42.7,3.77],[23.21,3.74],[23.44,5.44],[24.81,2.62],[23.36,6.61],[21.15,8.52],[29.12,4.74],[45.71,4.41],[21.84,6.55],[33.6,5.3],[25.32,2.83],[25.74,3.27],[17.32,3.68],[37.42,5.42],[25.31,4.86],[39.44,2.17],[24.22,2.7],[26.5,4.01],[39.02,1.2],[25.79,3.45],[37.29,1.77],[32.88,7.37],[38.99,8.46],[33.24,5.85],[28.34,6.7],[22.88,2.44],[38.85,5.4],[45.56,3.23],[27.97,6.0],[39.89,5.25],[39.27,2.14],[29.31,7.95],[23.69,7.87],[35.43,4.47],[38.85,1.27],[32.59,4.08],[50.16,1.65],[34.32,6.8],[18.09,5.43],[35.5,6.98],[35.49,8.08],[24.67,2.9],[25.09,3.14],[24.27,5.32],[35.57,7.78],[31.1,8.05],[21.51,4.41],[21.49,3.06],[30.89,5.13],[33.36,6.76],[38.55,7.13],[34.46,5.8],[25.91,2.77],[28.37,4.77],[37.43,5.65],[29.3,3.3],[38.94,5.89],[17.07,1.57],[35.83,9.29],[28.21,6.55],[25.11,4.75],[33.12,6.22],[28.51,1.56],[24.3,7.12],[34.16,1.42],[30.21,6.97],[33.2,2.87],[25.28,3.77],[31.48,7.13],[17.9,2.98],[30.42,5.4],[26.36,1.32],[22.26,1.78],[34.91,1.83],[38.97,0.53],[21.99,3.51],[32.13,3.39],[37.0,6.73],[21.4,4.36],[40.41,3.92],[25.47,7.64],[39.18,0.32],[34.72,6.24],[14.82,0.55],[19.33,4.5],[42.0,6.49],[39.12,1.68],[24.22,5.4],[29.91,2.0],[29.12,11.01],[38.77,1.82],[27.91,2.83],[28.67,2.92],[31.97,8.54],[21.04,5.94],[24.8,0.83],[29.3,5.59],[21.26,9.47],[28.96,5.7],[34.37,1.75],[37.25,4.82],[23.61,3.17],[22.01,1.37],[25.48,7.43],[42.17,1.55],[43.03,9.21],[28.14,0.31],[38.2,11.7],[32.82,7.3],[26.0,5.41],[29.11,4.96],[32.65,7.36],[45.77,2.86],[23.4,5.52],[34.48,8.12],[26.09,5.17],[30.28,6.13],[24.15,8.94],[22.6,3.78],[26.5,2.27],[27.83,0.88],[37.07,1.82],[24.94,5.05],[37.29,5.21],[32.39,7.71],[26.74,0.82],[28.15,0.58],[29.27,6.73],[27.73,6.33],[31.56,2.46],[33.17,5.72],[32.15,9.87],[37.91,7.25],[41.5,7.29],[27.58,4.33],[43.64,6.28],[28.54,3.33],[31.21,1.41],[35.96,6.69],[41.24,3.56],[35.11,2.69],[39.88,2.46],[46.83,4.68],[47.75,3.05],[25.35,4.38],[31.82,5.74],[22.1,3.51],[34.55,6.32],[28.24,3.61],[22.94,3.92],[37.9,4.47],[26.33,3.96],[34.91,4.86],[31.95,2.11],[27.01,1.82],[40.03,10.2],[35.73,7.62],[30.61,8.7],[36.04,3.51],[18.85,7.04],[28.41,1.81],[30.48,5.23],[30.6,2.53],[32.67,6.76],[45.35,5.79],[18.7,8.37],[29.76,4.95],[49.96,2.09]],"own":[[3.02,5.75],[1.16,1.61],[0.38,5.33],[7.04,6.79],[1.53,11.79],[1.98,9.26],[13.12,2.9],[3.09,6.66],[3.13,0.64],[2.28,7.72],[2.08,0.24],[6.88,1.06],[1.33,4.41],[1.7,6.8],[7.47,7.56],[3.39,3.43],[6.48,5.01],[1.9,4.61],[3.95,0.44],[0.72,1.9],[3.25,8.41],[2.28,5.36],[0.04,4.57],[10.51,2.38],[3.89,4.99],[7.06,9.55],[4.82,5.45],[5.66,7.29],[5.21,4.86],[7.35,2.71],[2.75,1.84],[4.1,1.52],[10.6,3.84],[3.48,4.73],[5.65,5.58],[9.36,2.59],[0.64,6.54],[2.16,8.89],[1.85,5.67],[19.33,4.4],[3.6,7.21],[1.15,5.32],[6.33,3.91],[0.14,3.24],[0.24,3.65],[3.7,5.46],[3.38,4.95],[5.68,2.95],[0.38,2.66],[2.06,4.01],[3.66,1.21],[1.08,3.69],[0.96,2.85],[6.98,7.74],[1.59,9.41],[1.78,5.83],[1.61,6.68],[0.17,2.46],[1.14,6.18],[11.93,3.21],[2.63,5.95],[4.09,5.22],[3.26,2.13],[2.52,8.0],[5.7,7.93],[0.9,4.47],[4.27,1.26],[3.31,4.06],[19.07,2.59],[5.56,6.77],[0.41,5.36],[1.3,8.31],[1.61,8.83],[7.57,2.94],[0.46,3.17],[0.58,5.36],[1.81,7.79],[1.09,8.08],[1.66,4.59],[1.62,3.41],[0.99,5.12],[4.25,7.29],[3.5,8.36],[1.77,5.76],[2.65,2.84],[6.41,5.03],[6.41,6.62],[4.3,3.95],[3.04,5.89],[0.03,1.81],[1.03,9.85],[0.23,6.91],[0.47,4.84],[0.35,6.33],[1.86,2.14],[4.81,7.82],[6.75,2.02],[4.94,7.51],[0.51,2.95],[7.18,3.74],[1.29,7.11],[2.9,2.92],[0.25,5.4],[0.54,1.37],[2.39,2.21],[0.73,2.83],[1.73,0.57],[0.44,3.58],[5.63,4.2],[4.25,6.69],[2.42,4.42],[6.48,4.04],[0.28,7.71],[12.59,0.35],[0.3,6.24],[0.45,0.61],[2.2,4.45],[17.24,6.49],[4.07,1.89],[2.76,5.4],[2.08,2.16],[1.38,11.98],[6.32,2.04],[0.74,2.8],[3.25,2.91],[5.16,8.59],[1.73,5.94],[1.23,1.17],[0.46,5.64],[0.81,9.58],[5.43,5.87],[0.9,1.78],[8.88,4.87],[0.06,3.2],[0.52,1.41],[4.12,7.46],[7.06,2.41],[4.98,9.22],[2.34,0.33],[0.48,12.77],[1.94,7.28],[3.19,5.38],[7.05,5.36],[1.52,7.36],[13.85,2.9],[2.53,5.53],[5.1,8.73],[3.63,5.13],[0.49,6.98],[2.05,9.47],[1.59,3.75],[1.76,2.28],[0.4,1.45],[6.21,1.88],[0.2,5.03],[4.05,5.19],[2.06,8.67],[0.44,1.18],[0.02,0.52],[4.19,6.76],[1.45,6.37],[4.49,2.49],[2.69,5.72],[3.34,9.93],[6.93,7.23],[5.98,7.28],[2.98,4.37],[15.44,6.39],[4.98,3.51],[1.98,1.43],[2.26,7.5],[2.98,3.53],[2.53,3.57],[7.41,2.45],[11.65,6.04],[17.46,3.1],[1.57,4.35],[4.4,5.82],[0.09,3.47],[5.32,7.59],[0.02,3.67],[2.32,3.86],[2.85,4.46],[1.28,3.92],[4.37,4.9],[2.8,2.64],[1.39,1.81],[5.73,10.79],[3.52,7.6],[1.07,8.74],[3.78,3.52],[4.93,7.42],[4.1,2.17],[2.24,6.37],[1.45,2.53],[2.21,6.73],[15.1,5.83],[0.61,8.5],[3.78,4.93],[20.76,2.56]]},"fusion_ep":{"anc":[15.579999923706055,3.859999895095825,1.1399999856948853,-3.3499999046325684,2.640000104904175,-4.130000114440918,-0.9599999785423279,-0.7900000214576721,-2.9000000953674316,0.4699999988079071,-1.7200000286102295,2.759999990463257,-3.8499999046325684,3.9800000190734863,-5.090000152587891,-0.3199999928474426,3.109999895095825,0.9300000071525574,-0.019999999552965164,-1.9600000381469727,1.7599999904632568,-1.25,-0.7699999809265137,0.009999999776482582,-0.6499999761581421,2.559999942779541,-3.990000009536743,0.029999999329447746,0.10999999940395355,0.2199999988079071,-0.9800000190734863,2.180000066757202,2.759999990463257,-3.740000009536743,-0.699999988079071,2.180000066757202,-0.8899999856948853,3.059999942779541,-3.930000066757202,-0.14000000059604645,-0.75,1.9600000381469727,2.619999885559082,-4.769999980926514,3.5,-2.559999942779541,-0.75,1.9600000381469727,2.619999885559082,-4.139999866485596,1.2999999523162842,2.9200000762939453,-3.0199999809265137,2.9200000762939453,-2.859999895095825,-1.2599999904632568,0.5,1.2200000286102295,1.3899999856948853,-3.7300000190734863,1.3899999856948853,1.9700000286102295,-2.990000009536743,1.3200000524520874,2.950000047683716,-3.819999933242798,3.450000047683716,-1.7699999809265137,-0.8799999952316284,0.46000000834465027,0.44999998807907104,-0.4099999964237213,0.12999999523162842,1.1699999570846558,-3.119999885559082,3.640000104904175,-2.7300000190734863,-0.49000000953674316,1.340000033378601,0.12999999523162842],"fus":[12.079999923706055,4.039999961853027,1.7699999809265137,2.109999895095825,-1.1699999570846558,-1.2599999904632568,-2.5199999809265137,-0.10000000149011612,0.03999999910593033,-2.319999933242798,-3.0799999237060547,1.3600000143051147,1.3300000429153442,-3.5799999237060547,2.5999999046325684,-0.9900000095367432,1.2400000095367432,-0.20999999344348907,-0.2199999988079071,-0.5,-1.2699999809265137,1.4299999475479126,-1.4900000095367432,0.5899999737739563,-0.7599999904632568,0.49000000953674316,-1.100000023841858,2.0199999809265137,-3.319999933242798,-0.41999998688697815,2.0799999237060547,1.4900000095367432,-1.7200000286102295,0.36000001430511475,0.7599999904632568,-1.2400000095367432,0.05999999865889549,1.2899999618530273,-1.9500000476837158,2.2799999713897705,-2.880000114440918,0.4000000059604645,1.0700000524520874,0.6399999856948853,-1.1399999856948853,-0.949999988079071,0.46000000834465027,1.2100000381469727,-0.36000001430511475,1.059999942779541,-3.240000009536743,1.0199999809265137,0.3400000035762787,1.5199999809265137,-0.2199999988079071,-0.9200000166893005,-0.05000000074505806,0.3199999928474426,-0.6800000071525574,1.2100000381469727,-0.5699999928474426,-0.9100000262260437,0.8799999952316284,-0.5899999737739563,1.5199999809265137,-0.9700000286102295,-0.5899999737739563,1.2400000095367432,-0.8600000143051147,0.3199999928474426,0.3400000035762787,1.0700000524520874,-2.630000114440918,1.059999942779541,-0.5899999737739563,1.2599999904632568,-0.6600000262260437,-1.1699999570846558,1.2400000095367432,-0.5899999737739563]}};
+
+// Wide Mode Toggle
+function toggleWideMode() {
+  document.body.classList.toggle('wide-mode');
+  const isWide = document.body.classList.contains('wide-mode');
+  document.getElementById('wideBtn').textContent = isWide ? '📄 切回标准阅读宽度' : '🖥️ 切换超宽大字汇报模式';
+  setTimeout(redrawAll, 60);
+}
+
+// Lightbox Logic
+let lbZoom = 115;
+function openLightbox(src, caption) {
+  const lb = document.getElementById('lightbox');
+  const img = document.getElementById('lb-img');
+  document.getElementById('lb-caption').textContent = caption;
+  img.src = src;
+  lbZoom = 115;
+  applyLbZoom();
+  lb.classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+function zoomLb(delta) {
+  lbZoom = Math.max(50, Math.min(380, lbZoom + delta));
+  applyLbZoom();
+}
+function setLbZoom(val) {
+  lbZoom = val;
+  applyLbZoom();
+}
+function applyLbZoom() {
+  document.getElementById('lb-img').style.width = lbZoom + 'vw';
+  document.getElementById('lb-zoom-lbl').textContent = lbZoom + '%';
+}
+document.getElementById('lb-stage').addEventListener('wheel', (e) => {
+  if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
+    e.preventDefault();
+    zoomLb(e.deltaY < 0 ? 15 : -15);
+  }
+}, { passive: false });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+// Tooltip Helper
+const tip = document.getElementById('chart-tooltip');
+function showTip(ev, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(window.innerWidth - 330, ev.clientX + 14) + 'px';
+  tip.style.top = Math.max(12, ev.clientY - 20) + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+
+// Retina Canvas Setup
+function initCanvas(id) {
+  const c = document.getElementById(id);
+  const rect = c.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 2;
+  c.width = Math.round(rect.width * dpr);
+  c.height = Math.round(rect.height * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  return { c, ctx, w: rect.width, h: rect.height };
+}
+
+// ================= SECTION 1 CHARTS =================
+let exp1Mode = 'app12';
+let exp1Hitboxes = [];
+function switchExp1(mode, btn) {
+  exp1Mode = mode;
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = {
+    app12: '交互大图 1A：固定真车距 6.196 m 切换 12 种天气×车色外观的真实读数分布',
+    ablation: '交互大图 1B：等灰度单变量受控消融——定位原图 82.10 cm 大误差的真正根源',
+    cond7: '交互大图 1C：原图 + 4种亮度对比度变化 + 2档强高斯模糊的静态测距 MAE 对比'
+  };
+  const guides = {
+    app12: '<strong>📖 读图说明（鼠标悬停圆点看精确值）：</strong> 真实车距固定在 <strong>6.196 m（绿虚线）</strong>，仅切换 12 种天气与前车颜色。SPVC（红点）读数横跨 <strong>4.97 ~ 9.14 m（极差 416.4 cm）</strong>，把近距障碍误看成 9 米外导致不刹车；同源 RGB CNN 收拢至 6.17~6.45 m；<strong>我方 RGB DINO 紧锁在 6.12 ~ 6.23 m（极差仅 11.7 cm）</strong>！',
+    ablation: '<strong>📖 读图说明：</strong> 中间两柱采用<strong>完全相同的 32×32 灰度输入、完全相同的测距头网络与训练超参</strong>。仅将训练图像从“SPVC 生成假图（117.89 cm）”换成“真实相机灰度图（1.47 cm）”，误差就削减了 <strong>98.8%</strong>！直接证明原方法失准的核心原因是生成假图到真实相机的域失配。',
+    cond7: '<strong>📖 读图说明：</strong> 左侧 5 组（原图及变暗/变亮/低对比/高对比）中，“相机灰度直接监督”在变暗时退化至 <strong>126.74 cm</strong>，唯有<strong>我方 RGB DINO 全程稳在 2.65 ~ 6.34 cm</strong>；右侧黄底区域如实展示源图 σ=10,20 强模糊下高频特征退化的适用边界。'
+  };
+  document.getElementById('exp1-chart-title').textContent = titles[mode];
+  document.getElementById('exp1-guide').innerHTML = guides[mode];
+  drawExp1();
+}
+
+function drawExp1() {
+  const { c, ctx, w, h } = initCanvas('canvas-exp1');
+  exp1Hitboxes = [];
+  const pad = { l: 74, r: 36, t: 32, b: 68 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (exp1Mode === 'app12') {
+    const ymin = 4.5, ymax = 9.8;
+    const y2p = v => pad.t + ph * (1 - (v - ymin) / (ymax - ymin));
+    // Danger zone <= 6.0m
+    ctx.fillStyle = 'rgba(254, 226, 226, 0.65)';
+    ctx.fillRect(pad.l, y2p(6.0), pw, y2p(4.5) - y2p(6.0));
+    ctx.strokeStyle = '#dc2626'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad.l, y2p(6.0)); ctx.lineTo(pad.l + pw, y2p(6.0)); ctx.stroke();
+    ctx.fillStyle = '#dc2626'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('危险近距门槛线 6.00 m（真实在 6.2m 却读成 >7m 会导致晚刹冲入此区）', pad.l + 12, y2p(6.0) + 20);
+
+    // True distance line
+    const yt = y2p(DATA.app12.true_m);
+    ctx.strokeStyle = '#15803d'; ctx.setLineDash([8, 5]); ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(pad.l, yt); ctx.lineTo(pad.l + pw, yt); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#15803d';
+    ctx.fillText('真实物理车距 = 6.196 m', pad.l + pw - 210, yt - 10);
+
+    // Y grid
+    ctx.font = '13px sans-serif';
+    for (let v = 5; v <= 9; v++) {
+      const yy = y2p(v);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(1) + ' m', pad.l - 10, yy + 5);
+    }
+
+    const groups = [
+      { name: '原 SPVC (生成灰度训练)', vals: DATA.app12.spvc, col: '#c04a2b' },
+      { name: '同源直接监督 RGB CNN', vals: DATA.app12.cnn, col: '#607080' },
+      { name: '我方前端 RGB DINO', vals: DATA.app12.ours, col: '#0f5c6e' }
+    ];
+    groups.forEach((g, gi) => {
+      const cx = pad.l + pw * (gi + 0.5) / 3;
+      const vmin = Math.min(...g.vals), vmax = Math.max(...g.vals);
+      ctx.strokeStyle = g.col; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx + 55, y2p(vmin)); ctx.lineTo(cx + 55, y2p(vmax)); ctx.stroke();
+      ctx.fillStyle = g.col; ctx.textAlign = 'center'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`12外观极差: ${((vmax - vmin)*100).toFixed(1)} cm`, cx, y2p(vmax) - 14);
+
+      g.vals.forEach((v, idx) => {
+        const jx = cx + ((idx % 4) - 1.5) * 16;
+        const jy = y2p(v);
+        ctx.beginPath(); ctx.arc(jx, jy, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = g.col; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        exp1Hitboxes.push({ x: jx - 8, y: jy - 8, w: 16, h: 16,
+          tip: `<b>${g.name}</b><br>外观 #${idx+1} 预测车距: <b>${v.toFixed(3)} m</b><br>相对真值误差: ${((v - DATA.app12.true_m)*100).toFixed(1)} cm` });
+      });
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(g.name, cx, h - 24);
+    });
+  } else if (exp1Mode === 'ablation') {
+    const items = [
+      { lbl: '原 SPVC 完整流程 (生成灰度训)', val: 82.10, col: '#c04a2b' },
+      { lbl: '等结构受控*：生成灰度假图训', val: 117.89, col: '#94a3b8' },
+      { lbl: '等结构受控*：真实相机灰度训', val: 1.47, col: '#0284c7' },
+      { lbl: '我方部署前端：RGB DINO', val: 2.65, col: '#0f5c6e' }
+    ];
+    drawBarChart(ctx, pad, pw, ph, h, items, 135, '留出原图静态 MAE (cm)', exp1Hitboxes);
+  } else {
+    // 7 conditions grouped bars
+    const names = DATA.cond7.names;
+    const ymax = 320;
+    const y2p = v => pad.t + ph * (1 - v / ymax);
+    // Blur highlight
+    const blurX = pad.l + pw * (5 / 7);
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.55)';
+    ctx.fillRect(blurX, pad.t, pw - (blurX - pad.l), ph);
+    ctx.fillStyle = '#92400e'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('高频模糊翻转区（方法适用边界）', blurX + (pw - (blurX - pad.l))/2, pad.t + 22);
+
+    for (let v = 0; v <= 300; v += 50) {
+      const yy = y2p(v);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+      ctx.fillText(v + ' cm', pad.l - 10, yy + 5);
+    }
+    const series = [
+      { name: 'SPVC 生成灰度', arr: DATA.cond7.spvc, col: '#c04a2b' },
+      { name: '相机灰度直接监督', arr: DATA.cond7.cam_gray, col: '#0284c7' },
+      { name: '我方 RGB DINO', arr: DATA.cond7.ours, col: '#0f5c6e' }
+    ];
+    const gw = pw / names.length;
+    const bw = Math.min(28, gw * 0.24);
+    names.forEach((nm, i) => {
+      const gx = pad.l + gw * (i + 0.5);
+      series.forEach((s, si) => {
+        const val = s.arr[i];
+        const bx = gx + (si - 1.5) * bw + bw * 0.5 - bw/2;
+        const by = y2p(val), bh = pad.t + ph - by;
+        ctx.fillStyle = s.col;
+        ctx.fillRect(bx, by, bw, bh);
+        exp1Hitboxes.push({ x: bx, y: by, w: bw, h: bh, tip: `<b>${nm} · ${s.name}</b><br>测距 MAE: <b>${val.toFixed(2)} cm</b>` });
+      });
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(nm, gx, h - 24);
+    });
+    // Legend
+    series.forEach((s, si) => {
+      ctx.fillStyle = s.col; ctx.fillRect(pad.l + 16 + si * 175, pad.t + 10, 16, 12);
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(s.name, pad.l + 38 + si * 175, pad.t + 21);
+    });
+  }
+  bindHover(c, exp1Hitboxes);
+}
+
+function drawBarChart(ctx, pad, pw, ph, h, items, ymax, yLabel, hitboxes) {
+  const y2p = v => pad.t + ph * (1 - v / ymax);
+  for (let i = 0; i <= 5; i++) {
+    const v = (ymax / 5) * i, yy = y2p(v);
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+    ctx.fillText(v.toFixed(0), pad.l - 10, yy + 5);
+  }
+  const gw = pw / items.length, bw = Math.min(96, gw * 0.48);
+  items.forEach((it, i) => {
+    const cx = pad.l + gw * (i + 0.5);
+    const by = y2p(it.val), bh = Math.max(3, pad.t + ph - by);
+    ctx.fillStyle = it.col;
+    ctx.beginPath(); ctx.roundRect(cx - bw/2, by, bw, bh, [6, 6, 0, 0]); ctx.fill();
+    ctx.fillStyle = it.col; ctx.textAlign = 'center'; ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(it.val.toFixed(2) + (it.unit || ' cm'), cx, by - 10);
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13.5px sans-serif';
+    ctx.fillText(it.lbl, cx, h - 24);
+    hitboxes.push({ x: cx - bw/2, y: by, w: bw, h: bh, tip: `<b>${it.lbl}</b><br>数值: <b>${it.val.toFixed(2)} ${it.unit||'cm'}</b>` });
+  });
+}
+
+function bindHover(canvas, boxes) {
+  canvas.onmousemove = (ev) => {
+    const r = canvas.getBoundingClientRect();
+    const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    const hit = boxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (hit) { canvas.style.cursor = 'pointer'; showTip(ev, hit.tip); }
+    else { canvas.style.cursor = 'default'; hideTip(); }
+  };
+  canvas.onmouseleave = hideTip;
+}
+
+// ================= SECTION 2 CHARTS =================
+let exp2Mode = 'cdf';
+let exp2Hitboxes = [];
+function switchExp2(mode, btn) {
+  exp2Mode = mode;
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = {
+    cdf: '交互大图 2A：AEBS 5,000 条新盲测轨迹最大误差累积分布（对数坐标，误差管收窄 21.4 倍）',
+    frame_vs_traj: '交互大图 2B：为什么必须校准“整趟最大误差”？单帧/首帧阈值在长时域下的漏保断崖',
+    spvt_action: '交互大图 2C：车道保持 SPVT 原生 10 维潜变量盒 IBP 60° 全量程动作外包 vs. 真实转角'
+  };
+  document.getElementById('exp2-chart-title').textContent = titles[mode];
+  drawExp2();
+}
+
+function drawExp2() {
+  const { c, ctx, w, h } = initCanvas('canvas-exp2');
+  exp2Hitboxes = [];
+  const pad = { l: 74, r: 40, t: 32, b: 64 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (exp2Mode === 'cdf') {
+    const lmin = Math.log10(2), lmax = Math.log10(600);
+    const x2p = v => pad.l + pw * (Math.log10(v) - lmin) / (lmax - lmin);
+    const y2p = v => pad.t + ph * (1 - v / 105);
+
+    [2, 5, 10, 14.67, 30, 100, 313.24, 500].forEach(xv => {
+      const xx = x2p(xv);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xx, pad.t); ctx.lineTo(xx, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'center'; ctx.font = '12.5px sans-serif';
+      ctx.fillText(xv + ' cm', xx, h - 22);
+    });
+    for (let yv = 0; yv <= 100; yv += 20) {
+      const yy = y2p(yv);
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.fillText(yv + '%', pad.l - 10, yy + 4);
+    }
+    // 95% line
+    ctx.strokeStyle = '#0f172a'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(pad.l, y2p(95)); ctx.lineTo(pad.l + pw, y2p(95)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('95% 边际覆盖目标线', pad.l + 12, y2p(95) - 8);
+
+    const drawCdf = (xs, col, label) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.beginPath();
+      xs.forEach((xv, i) => {
+        const px = x2p(xv), py = y2p(DATA.cdf.y[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        exp2Hitboxes.push({ x: px - 6, y: py - 6, w: 12, h: 12,
+          tip: `<b>${label}</b><br>误差阈值: <b>${xv.toFixed(2)} cm</b><br>整趟入界比例: <b>${DATA.cdf.y[i].toFixed(1)}%</b>` });
+      });
+      ctx.stroke();
+    };
+    drawCdf(DATA.cdf.ours_x, '#0f5c6e', '我方 RGB DINO (5,000趟)');
+    drawCdf(DATA.cdf.spvc_x, '#c04a2b', 'SPVC 完整复训 (5,000趟)');
+
+    // Vertical q markers
+    [[14.67, '#0f5c6e', '我方 q = 14.67 cm (实测 95.10% 入界)', -135],
+     [313.24, '#c04a2b', 'SPVC q = 313.24 cm (宽 21.4 倍!)', -145]].forEach(([q, col, txt, dx]) => {
+      const xx = x2p(q);
+      ctx.strokeStyle = col; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(xx, pad.t); ctx.lineTo(xx, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = col; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(txt, xx + dx, y2p(55));
+    });
+  } else if (exp2Mode === 'frame_vs_traj') {
+    const items = [
+      { lbl: '静态单帧 P95 (q=7.00cm) 测400步闭环', val: 0.05, col: '#94a3b8', unit: '%' },
+      { lbl: '闭环首帧 CP (q=9.40cm) 测停车闭环', val: 31.88, col: '#d97706', unit: '%' },
+      { lbl: '整轨最大误差 CP (q=14.23cm) 测同一闭环', val: 95.78, col: '#0f5c6e', unit: '%' }
+    ];
+    drawBarChart(ctx, pad, pw, ph, h, items, 110, '整趟不破界比例 (%)', exp2Hitboxes);
+    const y95 = pad.t + ph * (1 - 95 / 110);
+    ctx.strokeStyle = '#15803d'; ctx.setLineDash([7, 4]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pad.l, y95); ctx.lineTo(pad.l + pw, y95); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#15803d'; ctx.font = 'bold 13.5px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('安全证书前提所需的 95% 整趟覆盖线', pad.l + 14, y95 - 8);
+  } else {
+    const x2p = i => pad.l + pw * (i / 159);
+    const y2p = deg => pad.t + ph * (1 - (deg + 34) / 68);
+    // [-30, +30] full range fill
+    ctx.fillStyle = 'rgba(107, 76, 154, 0.16)';
+    ctx.fillRect(pad.l, y2p(30), pw, y2p(-30) - y2p(30));
+    ctx.strokeStyle = '#6b4c9a'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+    [30, -30].forEach(d => { ctx.beginPath(); ctx.moveTo(pad.l, y2p(d)); ctx.lineTo(pad.l + pw, y2p(d)); ctx.stroke(); });
+    ctx.setLineDash([]);
+    for (let d = -30; d <= 30; d += 10) {
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+      ctx.fillText(d + '°', pad.l - 10, y2p(d) + 4);
+    }
+    for (let s = 0; s <= 8; s++) {
+      const xx = pad.l + pw * (s / 8);
+      ctx.fillText(s + ' s', xx, h - 22);
+    }
+    const plotArr = (arr, col, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      arr.forEach((v, i) => { const px = x2p(i), py = y2p(v); if (i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+    };
+    plotArr(DATA.action_ep0.ours_act, '#0f5c6e', 2.2);
+    plotArr(DATA.action_ep0.spvt_act, '#6b4c9a', 2.6);
+    ctx.fillStyle = '#6b4c9a'; ctx.textAlign = 'center'; ctx.font = 'bold 14.5px sans-serif';
+    ctx.fillText('紫色阴影 = SPVT 原生 [-0.8, 0.8]^10 潜变量盒 IBP 动作上下界 [-30°, +30°]（全部 80,000 帧恒定宽 60°，打满物理极限）', pad.l + pw/2, y2p(22));
+    ctx.fillStyle = '#0f5c6e';
+    ctx.fillText('深青实线 = 我方 RGB DINO 控制器实际转角  |  深紫实线 = SPVT 真实相机实际转角', pad.l + pw/2, y2p(-24));
+  }
+  bindHover(c, exp2Hitboxes);
+}
+
+// ================= SECTION 3: STAR INTERACTIVE PHASE-PLANE PLAYER =================
+let curStep = 16;
+let playTimer = null;
+
+function setStep(k) {
+  curStep = Number(k);
+  document.getElementById('stepSlider').value = curStep;
+  onStepChange(curStep);
+}
+function onStepChange(val) {
+  curStep = Number(val);
+  document.getElementById('stepDisplay').textContent = `当前步数 k = ${curStep} (${(curStep*0.05).toFixed(2)} s)`;
+  drawPhasePlane();
+}
+function togglePlay() {
+  const btn = document.getElementById('playBtn');
+  if (playTimer) {
+    clearInterval(playTimer); playTimer = null;
+    btn.textContent = '▶ 自动播放步数演化';
+  } else {
+    if (curStep >= 25) curStep = 0;
+    btn.textContent = '⏸ 暂停播放';
+    playTimer = setInterval(() => {
+      curStep = (curStep + 1) % 26;
+      document.getElementById('stepSlider').value = curStep;
+      onStepChange(curStep);
+    }, 420);
+  }
+}
+
+function updateReadoutBox(id, valId, box, eLim, thLim) {
+  const el = document.getElementById(id);
+  const vl = document.getElementById(valId);
+  const breached = Math.abs(box[0]) > eLim || Math.abs(box[1]) > eLim || (thLim && (Math.abs(box[2]) > thLim || Math.abs(box[3]) > thLim));
+  vl.textContent = `[${box[0].toFixed(1)}, ${box[1].toFixed(1)}] cm` + (breached ? ' (越界!)' : '');
+  el.classList.toggle('breach', breached);
+}
+
+function drawPhasePlane() {
+  const { ctx, w, h } = initCanvas('canvas-phase');
+  const pad = { l: 72, r: 34, t: 28, b: 56 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  // Dynamic viewport: keep [-150, 150] cm x [-52, 52] deg (or expand slightly at k>=18 if IBP checked)
+  const showIbp = document.getElementById('chkIbp').checked;
+  const emax = showIbp ? 265 : 168;
+  const tmax = showIbp ? 72 : 54;
+  const x2p = e => pad.l + pw * (e + emax) / (2 * emax);
+  const y2p = t => pad.t + ph * (1 - (t + tmax) / (2 * tmax));
+
+  // Unsafe lateral zones |e| > 80 cm
+  ctx.fillStyle = 'rgba(254, 226, 226, 0.5)';
+  ctx.fillRect(pad.l, pad.t, x2p(-80) - pad.l, ph);
+  ctx.fillRect(x2p(80), pad.t, pad.l + pw - x2p(80), ph);
+
+  // Grid lines
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+  for (let e = -250; e <= 250; e += 50) {
+    if (Math.abs(e) > emax) continue;
+    const xx = x2p(e);
+    ctx.beginPath(); ctx.moveTo(xx, pad.t); ctx.lineTo(xx, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(e + ' cm', xx, h - 18);
+  }
+  for (let t = -60; t <= 60; t += 20) {
+    if (Math.abs(t) > tmax) continue;
+    const yy = y2p(t);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+    ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
+    ctx.fillText(t + '°', pad.l - 10, yy + 4);
+  }
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('横向位置偏差 e (cm)  [左右红虚线 ±80 cm 为车道越界红线]', pad.l + pw/2, h - 2);
+
+  // Safety lines ±80 cm
+  ctx.strokeStyle = '#dc2626'; ctx.setLineDash([8, 5]); ctx.lineWidth = 2.2;
+  [-80, 80].forEach(e => { ctx.beginPath(); ctx.moveTo(x2p(e), pad.t); ctx.lineTo(x2p(e), pad.t + ph); ctx.stroke(); });
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#dc2626'; ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('左安全界 -80 cm', x2p(-80) - 52, pad.t + 18);
+  ctx.fillText('右安全界 +80 cm', x2p(80) + 52, pad.t + 18);
+
+  // 1. Our 128x128 Certified Local Invariant Grid K
+  const thLim = DATA.reach.th_lim;
+  if (document.getElementById('chkCells').checked) {
+    ctx.fillStyle = 'rgba(20, 184, 166, 0.36)';
+    const de = 160 / 128, dt = (2 * thLim) / 128;
+    DATA.reach.cell_spans.forEach(row => {
+      const i = row[0];
+      const e0 = -80 + i * de, e1 = e0 + de;
+      const px0 = x2p(e0), pw0 = Math.max(1.2, x2p(e1) - px0);
+      for (let s = 1; s < row.length; s++) {
+        const [j0, j1] = row[s];
+        const t0 = -thLim + j0 * dt, t1 = -thLim + j1 * dt;
+        const py1 = y2p(t1), py0 = y2p(t0);
+        ctx.fillRect(px0, py1, pw0, py0 - py1);
+      }
+    });
+  }
+
+  // 2. Our 160-step Neural Barrier B(x) <= 1 contour
+  if (document.getElementById('chkB1').checked) {
+    ctx.strokeStyle = '#0f5c6e'; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    DATA.reach.b1_poly.forEach(([e, t], idx) => {
+      const px = x2p(e), py = y2p(t);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath(); ctx.stroke();
+  }
+
+  // Initial rectangle [-60, 60] x [-7, 7]
+  ctx.strokeStyle = '#15803d'; ctx.setLineDash([7, 4]); ctx.lineWidth = 2.2;
+  ctx.strokeRect(x2p(-60), y2p(7), x2p(60) - x2p(-60), y2p(-7) - y2p(7));
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#15803d'; ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('完整初始域 [-60,60]cm × [-7°,7°]', x2p(-59), y2p(7) - 6);
+
+  // Helper to draw reachable box history up to curStep + active box
+  const drawBoxSeq = (boxes, col, labelPrefix) => {
+    for (let s = 1; s < curStep; s += 2) {
+      const [el, eh, tl, th] = boxes[s];
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.22; ctx.lineWidth = 1.2;
+      ctx.strokeRect(x2p(el), y2p(th), Math.max(2, x2p(eh) - x2p(el)), Math.max(2, y2p(tl) - y2p(th)));
+    }
+    ctx.globalAlpha = 1.0;
+    const [el, eh, tl, th] = boxes[curStep];
+    const breached = Math.abs(el) > 80 || Math.abs(eh) > 80;
+    const drawCol = breached ? '#dc2626' : col;
+    ctx.fillStyle = breached ? 'rgba(220, 38, 38, 0.10)' : 'rgba(107, 76, 154, 0.08)';
+    const rx = x2p(el), ry = y2p(th), rw = Math.max(4, x2p(eh) - rx), rh = Math.max(4, y2p(tl) - ry);
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeStyle = drawCol; ctx.lineWidth = 2.8;
+    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.fillStyle = drawCol; ctx.font = 'bold 13.5px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(`${labelPrefix} k=${curStep}: e∈[${el.toFixed(1)}, ${eh.toFixed(1)}]cm`, rx + rw - 4, Math.max(pad.t + 16, ry - 6));
+  };
+
+  if (document.getElementById('chkSame4').checked) {
+    drawBoxSeq(DATA.reach.boxes_s4, '#d97706', '同策略并盒');
+  }
+  if (showIbp) {
+    drawBoxSeq(DATA.reach.boxes_ibp, '#9333ea', 'SPVT IBP');
+  }
+  if (document.getElementById('chkCrown').checked) {
+    drawBoxSeq(DATA.reach.boxes_crown, '#6b4c9a', 'SPVT CROWN');
+  }
+
+  // Real Closed-loop Trajectories up to max(curStep*2, 15)
+  if (document.getElementById('chkTraj').checked) {
+    const tSteps = curStep === 0 ? 1 : Math.min(65, Math.max(curStep * 2, 12));
+    DATA.reach.trajs_ours.forEach((tr, idx) => {
+      ctx.strokeStyle = idx === 0 ? '#083344' : 'rgba(15, 92, 110, 0.65)';
+      ctx.lineWidth = idx === 0 ? 2.8 : 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < tSteps; i++) {
+        const px = x2p(tr[i][0]), py = y2p(tr[i][1]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+    // Start point marker (35, -3.5)
+    ctx.beginPath(); ctx.arc(x2p(35), y2p(-3.5), 6, 0, Math.PI*2);
+    ctx.fillStyle = '#083344'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  updateReadoutBox('ro-crown', 'ro-crown-val', DATA.reach.boxes_crown[curStep], 80, 90);
+  updateReadoutBox('ro-ibp', 'ro-ibp-val', DATA.reach.boxes_ibp[curStep], 80, 90);
+  updateReadoutBox('ro-s4', 'ro-s4-val', DATA.reach.boxes_s4[curStep], 80, thLim);
+}
+
+// Section 3 Sub-chart (Size vs Step / Certified vs Horizon)
+let exp3SubMode = 'size';
+let exp3Hitboxes = [];
+function switchExp3Sub(mode, btn) {
+  exp3SubMode = mode;
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('exp3b-title').textContent = mode === 'size'
+    ? '交互大图 3B：可达集物理横向尺寸 max |e| 随步数发散曲线 vs. 我方水平锁死'
+    : '交互大图 3C：2,000 个独立初态在 K = 5 ~ 200 步的形式化认证通过数对比';
+  drawExp3Sub();
+}
+
+function drawExp3Sub() {
+  const { c, ctx, w, h } = initCanvas('canvas-exp3-sub');
+  exp3Hitboxes = [];
+  const pad = { l: 74, r: 40, t: 34, b: 62 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (exp3SubMode === 'size') {
+    const ymax = 270;
+    const x2p = k => pad.l + pw * (k / 25);
+    const y2p = v => pad.t + ph * (1 - v / ymax);
+    for (let v = 0; v <= 250; v += 50) {
+      const yy = y2p(v);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+      ctx.fillText(v + ' cm', pad.l - 10, yy + 4);
+    }
+    for (let k = 0; k <= 25; k += 5) {
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'center';
+      ctx.fillText('k = ' + k, x2p(k), h - 22);
+    }
+    // 80cm red safety ceiling
+    ctx.strokeStyle = '#dc2626'; ctx.setLineDash([7, 4]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pad.l, y2p(80)); ctx.lineTo(pad.l + pw, y2p(80)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#dc2626'; ctx.textAlign = 'left'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('安全红线 80 cm（上穿此线即认证失败）', pad.l + 14, y2p(80) - 8);
+
+    // Our constant invariant bound
+    ctx.strokeStyle = '#0f5c6e'; ctx.lineWidth = 3.6;
+    ctx.beginPath(); ctx.moveTo(pad.l, y2p(79.4)); ctx.lineTo(pad.l + pw, y2p(79.4)); ctx.stroke();
+    ctx.fillStyle = '#0f5c6e';
+    ctx.fillText('我方局部闭合不变集 K 上界：第 1 步至第 200 步恒定锁死 < 80 cm！', pad.l + pw - 430, y2p(79.4) + 20);
+
+    const hw = boxes => boxes.map(b => Math.max(Math.abs(b[0]), Math.abs(b[1])));
+    const lines = [
+      { name: 'SPVT 原生 IBP 可达上界', arr: hw(DATA.reach.boxes_ibp), col: '#9333ea' },
+      { name: '同我方策略·四分并盒上界', arr: hw(DATA.reach.boxes_s4), col: '#d97706' },
+      { name: 'SPVT 原生 CROWN 可达上界', arr: hw(DATA.reach.boxes_crown), col: '#6b4c9a' },
+      { name: '我方实测闭环轨迹 |e_t|', arr: DATA.reach.trajs_ours[0].slice(0, 26).map(p => Math.abs(p[0])), col: '#083344' }
+    ];
+    lines.forEach((ln, li) => {
+      ctx.strokeStyle = ln.col; ctx.lineWidth = 2.5; ctx.beginPath();
+      ln.arr.forEach((v, k) => {
+        if (v > ymax) return;
+        const px = x2p(k), py = y2p(v);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        ctx.fillStyle = ln.col; ctx.fillRect(px - 3, py - 3, 6, 6);
+        exp3Hitboxes.push({ x: px - 7, y: py - 7, w: 14, h: 14, tip: `<b>${ln.name}</b><br>第 ${k} 步最大横偏界: <b>${v.toFixed(1)} cm</b>` });
+      });
+      ctx.stroke();
+      ctx.fillStyle = ln.col; ctx.fillRect(pad.l + 16, pad.t + 10 + li * 22, 16, 10);
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(ln.name, pad.l + 38, pad.t + 19 + li * 22);
+    });
+  } else {
+    const hs = DATA.reach.horizons;
+    const x2p = i => pad.l + pw * (i / (hs.length - 1));
+    const y2p = v => pad.t + ph * (1 - v / 2150);
+    for (let v = 0; v <= 2000; v += 500) {
+      const yy = y2p(v);
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+      ctx.fillText(v + ' / 2000', pad.l - 10, yy + 4);
+    }
+    hs.forEach((k, i) => {
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.font = 'bold 13.5px sans-serif';
+      ctx.fillText(`${k} 步 (${(k*0.05).toFixed(1)}s)`, x2p(i), h - 22);
+    });
+    const series = [
+      { name: '同策略·每步单盒传播 (13.1s)', arr: DATA.reach.cert_s1, col: '#64748b' },
+      { name: '同策略·每步四分再并盒 (24.0s)', arr: DATA.reach.cert_s4, col: '#d97706' },
+      { name: '原生 SPVT safety_loss + CROWN', arr: DATA.reach.cert_sl, col: '#a855f7' },
+      { name: '原生 SPVT bound_gap + CROWN', arr: DATA.reach.cert_bg, col: '#6b4c9a' },
+      { name: '我方 128×128 局部闭合不变集 (5.53s 全域通过!)', arr: DATA.reach.cert_ours, col: '#0f5c6e' }
+    ];
+    series.forEach((s, si) => {
+      ctx.strokeStyle = s.col; ctx.lineWidth = si === 4 ? 3.8 : 2.3; ctx.beginPath();
+      s.arr.forEach((v, i) => {
+        const px = x2p(i), py = y2p(v);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        exp3Hitboxes.push({ x: px - 8, y: py - 8, w: 16, h: 16, tip: `<b>${s.name}</b><br>时域 ${hs[i]} 步认证通过: <b>${v} / 2,000</b>` });
+      });
+      ctx.stroke();
+      s.arr.forEach((v, i) => { ctx.beginPath(); ctx.arc(x2p(i), y2p(v), si===4?6:4.5, 0, Math.PI*2); ctx.fillStyle = s.col; ctx.fill(); });
+      ctx.fillStyle = s.col; ctx.fillRect(w - 430, pad.t + 55 + si * 24, 16, 10);
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(s.name, w - 406, pad.t + 64 + si * 24);
+    });
+  }
+  bindHover(c, exp3Hitboxes);
+}
+
+// ================= SECTION 4 CHARTS =================
+let exp4Mode = 'aebs5000';
+let exp4Hitboxes = [];
+function switchExp4(mode, btn) {
+  exp4Mode = mode;
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = {
+    aebs5000: '交互大图 4A：AEBS 5,000 条新配对轨迹结局构成与安全概率上下界倒挂',
+    lane_tol: '交互大图 4B：直道车道保持 500 条配对轨迹严格持续容差曲线（±3 cm ~ ±10 cm）',
+    curve200: '交互大图 4C：五维弯道遇障制动 200 条配对测试——停车距离误差 × 全程横偏二维靶心图'
+  };
+  document.getElementById('exp4-title').textContent = titles[mode];
+  drawExp4();
+}
+
+function drawExp4() {
+  const { c, ctx, w, h } = initCanvas('canvas-exp4');
+  exp4Hitboxes = [];
+  const pad = { l: 74, r: 40, t: 36, b: 62 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (exp4Mode === 'aebs5000') {
+    const items = [
+      { lbl: 'SPVC 安全达标 (1,729/5,000)', val: 34.58, col: '#64748b', unit: '%' },
+      { lbl: 'SPVC 危险超速近障 (1,672/5,000)', val: 33.44, col: '#dc2626', unit: '%' },
+      { lbl: 'SPVC 实测避险率上限 (97.5%置信)', val: 67.87, col: '#c04a2b', unit: '%' },
+      { lbl: '我方核验避险率理论下限 (过52,368格审计)', val: 95.93, col: '#15803d', unit: '%' },
+      { lbl: '我方实测安全达标 (5,000/5,000, 0危险)', val: 100.00, col: '#0f5c6e', unit: '%' }
+    ];
+    drawBarChart(ctx, pad, pw, ph, h, items, 115, '比例 (%)', exp4Hitboxes);
+  } else if (exp4Mode === 'lane_tol') {
+    const tols = DATA.lane_tols.tols;
+    const x2p = i => pad.l + pw * (i / (tols.length - 1));
+    const y2p = v => pad.t + ph * (1 - v / 108);
+    for (let v = 0; v <= 100; v += 20) {
+      const yy = y2p(v);
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+      ctx.fillText(v + '%', pad.l - 10, yy + 4);
+    }
+    tols.forEach((t, i) => {
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`第2~8s 持续 ±${t} cm`, x2p(i), h - 22);
+    });
+    const series = [
+      { name: 'SPVT 完整复训 (RMSE 10.88 cm)', arr: DATA.lane_tols.spvt, col: '#6b4c9a' },
+      { name: '我方已过审修复版 (RMSE 7.29 cm，过18层屏障审计)', arr: DATA.lane_tols.ours_rep, col: '#0f5c6e' },
+      { name: '我方初期高增益版 (RMSE 6.38 cm，未过审参照)', arr: DATA.lane_tols.ours_init, col: '#38bdf8' }
+    ];
+    series.forEach((s, si) => {
+      ctx.strokeStyle = s.col; ctx.lineWidth = 3; ctx.beginPath();
+      s.arr.forEach((v, i) => {
+        const px = x2p(i), py = y2p(v);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        exp4Hitboxes.push({ x: px - 8, y: py - 8, w: 16, h: 16, tip: `<b>${s.name}</b><br>±${tols[i]} cm 达标率: <b>${v.toFixed(1)}% (${Math.round(v*5)}/500)</b>` });
+      });
+      ctx.stroke();
+      s.arr.forEach((v, i) => { ctx.beginPath(); ctx.arc(x2p(i), y2p(v), 5.5, 0, Math.PI*2); ctx.fillStyle = s.col; ctx.fill(); });
+      ctx.fillStyle = s.col; ctx.fillRect(pad.l + 20, pad.t + 12 + si * 24, 16, 10);
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.font = 'bold 13.5px sans-serif';
+      ctx.fillText(s.name, pad.l + 44, pad.t + 21 + si * 24);
+    });
+  } else {
+    const x2p = v => pad.l + pw * (v / 85);
+    const y2p = v => pad.t + ph * (1 - v / 25);
+    // 10cm x 10cm target green box
+    ctx.fillStyle = 'rgba(220, 252, 231, 0.8)';
+    ctx.fillRect(x2p(0), y2p(10), x2p(10) - x2p(0), y2p(0) - y2p(10));
+    ctx.strokeStyle = '#15803d'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+    ctx.strokeRect(x2p(0), y2p(10), x2p(10) - x2p(0), y2p(0) - y2p(10)); ctx.setLineDash([]);
+    ctx.fillStyle = '#15803d'; ctx.font = 'bold 13.5px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('双 10 cm 高精度靶心区（我方新制动 182/200 命中！）', x2p(11), y2p(9.2));
+
+    for (let x = 0; x <= 80; x += 10) {
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(x2p(x), pad.t); ctx.lineTo(x2p(x), pad.t+ph); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'center'; ctx.font = '13px sans-serif';
+      ctx.fillText(x + ' cm', x2p(x), h - 22);
+    }
+    for (let y = 0; y <= 25; y += 5) {
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(pad.l, y2p(y)); ctx.lineTo(pad.l+pw, y2p(y)); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right';
+      ctx.fillText(y + ' cm', pad.l - 10, y2p(y) + 4);
+    }
+    const groups = [
+      { key: 'spvc', name: 'SPVC 迁移 (0/200)', col: 'rgba(192,74,43,0.72)' },
+      { key: 'spvt', name: 'SPVT 迁移 (2/200)', col: 'rgba(107,76,154,0.72)' },
+      { key: 'own_original', name: '我方旧制动律 (0/200)', col: 'rgba(100,116,139,0.72)' },
+      { key: 'own', name: '我方离散距离反馈新制动 (182/200)', col: 'rgba(15,92,110,0.92)' }
+    ];
+    groups.forEach((g, gi) => {
+      DATA.curve_pts[g.key].forEach(([se, lm]) => {
+        if (se > 85 || lm > 25) return;
+        const px = x2p(se), py = y2p(lm);
+        ctx.beginPath(); ctx.arc(px, py, gi===3 ? 5 : 4, 0, Math.PI*2);
+        ctx.fillStyle = g.col; ctx.fill();
+        exp4Hitboxes.push({ x: px-5, y: py-5, w: 10, h: 10, tip: `<b>${g.name}</b><br>停车距离误差: <b>${se} cm</b><br>全程最大横偏: <b>${lm} cm</b>` });
+      });
+      ctx.fillStyle = g.col; ctx.fillRect(w - 340, pad.t + 14 + gi * 24, 14, 14);
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left'; ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(g.name, w - 320, pad.t + 26 + gi * 24);
+    });
+  }
+  bindHover(c, exp4Hitboxes);
+}
+
+// ================= SECTION 5 CHARTS =================
+let exp5Mode = 'cross';
+let exp5Hitboxes = [];
+function switchExp5(mode, btn) {
+  exp5Mode = mode;
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('exp5-title').textContent = mode === 'cross'
+    ? '交互大图 5A：AEBS 3控制器 × 2视觉前端全交叉闭环实验（2,000 趟配对）'
+    : '交互大图 5B：车道保持融合 SPVT 多步平滑思想——转向角变化降低 39.1% 且保住 7.63s 屏障证书';
+  drawExp5();
+}
+
+function drawExp5() {
+  const { c, ctx, w, h } = initCanvas('canvas-exp5');
+  exp5Hitboxes = [];
+  const pad = { l: 74, r: 40, t: 36, b: 64 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  if (exp5Mode === 'cross') {
+    const actors = ['同源标称 PPO', 'SPVC 原期望综合控制器', '我方最坏一步鲁棒控制器'];
+    const spvcSuc = [505, 686, 1000], spvcUns = [982, 641, 641], tubeUns = [887, 596, 602];
+    const oursSuc = [2000, 2000, 2000];
+    const y2p = v => pad.t + ph * (1 - v / 2350);
+    for (let v = 0; v <= 2000; v += 500) {
+      const yy = y2p(v);
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+      ctx.fillText(v + ' 趟', pad.l - 10, yy + 4);
+    }
+    const gw = pw / 3, bw = Math.min(92, gw * 0.34);
+    actors.forEach((ac, i) => {
+      const gx = pad.l + gw * (i + 0.5);
+      // SPVC gray bar
+      const y1 = y2p(spvcSuc[i]), h1 = pad.t + ph - y1;
+      ctx.fillStyle = '#c04a2b'; ctx.fillRect(gx - bw - 6, y1, bw, h1);
+      ctx.textAlign = 'center'; ctx.font = 'bold 13.5px sans-serif';
+      ctx.fillText(`${spvcSuc[i]}/2000`, gx - bw/2 - 6, y1 - 24);
+      ctx.font = '12px sans-serif';
+      ctx.fillText(`(管内危险:${tubeUns[i]})`, gx - bw/2 - 6, y1 - 8);
+      exp5Hitboxes.push({ x: gx - bw - 6, y: y1, w: bw, h: h1,
+        tip: `<b>SPVC 灰度头 + ${ac}</b><br>安全完成: <b>${spvcSuc[i]} / 2,000</b><br>危险趟数: ${spvcUns[i]}（其中 ${tubeUns[i]} 趟全程落在 ±310cm 误差管内！）` });
+
+      // Ours RGB DINO bar
+      const y2 = y2p(oursSuc[i]), h2 = pad.t + ph - y2;
+      ctx.fillStyle = '#0f5c6e'; ctx.fillRect(gx + 6, y2, bw, h2);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('2000/2000 (0危险)', gx + bw/2 + 6, y2 - 10);
+      exp5Hitboxes.push({ x: gx + 6, y: y2, w: bw, h: h2,
+        tip: `<b>我方 RGB DINO + ${ac}</b><br>安全完成: <b>2,000 / 2,000 (100%)</b><br>危险趟数: <b>0</b>` });
+
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(ac, gx, h - 22);
+    });
+  } else {
+    const anc = DATA.fusion_ep.anc, fus = DATA.fusion_ep.fus;
+    const x2p = i => pad.l + pw * (i / (anc.length - 1));
+    const y2p = v => pad.t + ph * (1 - (v + 7) / 24);
+    for (let v = -5; v <= 15; v += 5) {
+      const yy = y2p(v);
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(pad.l + pw, yy); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.font = '13px sans-serif';
+      ctx.fillText(v + '°', pad.l - 10, yy + 4);
+    }
+    for (let s = 0; s <= 8; s++) {
+      ctx.fillStyle = '#475569'; ctx.textAlign = 'center';
+      ctx.fillText(s + ' s', pad.l + pw * (s / 8), h - 22);
+    }
+    ctx.strokeStyle = '#d97706'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2.0; ctx.beginPath();
+    anc.forEach((v, i) => { if (i===0) ctx.moveTo(x2p(i), y2p(v)); else ctx.lineTo(x2p(i), y2p(v)); });
+    ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#0f5c6e'; ctx.lineWidth = 3.0; ctx.beginPath();
+    fus.forEach((v, i) => { if (i===0) ctx.moveTo(x2p(i), y2p(v)); else ctx.lineTo(x2p(i), y2p(v)); });
+    ctx.stroke();
+
+    ctx.fillStyle = '#d97706'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('--- 橙虚线：融合前我方原策略（100趟均变 3.028°/步，鲁棒屏障 8.37s 通过）', pad.l + 20, pad.t + 22);
+    ctx.fillStyle = '#0f5c6e';
+    ctx.fillText('─── 深青实线：融入 SPVT 多步平滑损失后（100趟均变 1.843°/步，直降 39.1%！横偏仅差 0.49mm，新屏障 7.63s 通过）', pad.l + 20, pad.t + 48);
+  }
+  bindHover(c, exp5Hitboxes);
+}
+
+function redrawAll() {
+  drawExp1();
+  drawExp2();
+  drawPhasePlane();
+  drawExp3Sub();
+  drawExp4();
+  drawExp5();
+}
+window.addEventListener('resize', redrawAll);
+window.addEventListener('DOMContentLoaded', redrawAll);
+</script>
+</body>
+</html>

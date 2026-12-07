@@ -1,0 +1,62 @@
+{
+  "radius": 0.20495843887329102,
+  "per_step_state_parts": 4,
+  "error_splits": 4,
+  "n": 2000,
+  "steps": [
+    {
+      "horizon": 5,
+      "certified": 1667,
+      "n": 2000,
+      "lower": 0.8031319269045848,
+      "simultaneous_lower": 0.7959673821750692
+    },
+    {
+      "horizon": 10,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 20,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 40,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 80,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 160,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    },
+    {
+      "horizon": 200,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0
+    }
+  ],
+  "elapsed_s": 24.003172512166202,
+  "timeout_s": 300.0,
+  "last_completed_step": 8,
+  "actor_sha256": "9362e69a274d4708ffcbb25970573822d7ea3b17cce8df92ef1b73a3f59f907e",
+  "scope": "Common-support affine reachability; subdivide the state enclosure, then merge after each step. Numerical float64. Noncertified is unresolved."
+}

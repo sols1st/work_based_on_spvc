@@ -1,0 +1,14 @@
+{
+  "n": 7212,
+  "matched_bicubic": {
+    "mae_cm": 82.09598085018212,
+    "p95_cm": 236.13777234150956
+  },
+  "release_pool_test_only": {
+    "mae_cm": 100.95928926601155,
+    "p95_cm": 297.12785687890494
+  },
+  "transform_sha256": "0efc8c6bfda005466c17e26b3281ddc151782013a37da264b347f1fdad67fb5f",
+  "checkpoint_sha256": "79d35377a244dc5a76762a6f04b43e7abbb26c131f980cf3b3e59f364aa7b34d",
+  "note": "Frozen head trained with bicubic preprocessing; transforms change only at inference. Sensitivity only. Does not substitute retraining with consistent released preprocessing."
+}

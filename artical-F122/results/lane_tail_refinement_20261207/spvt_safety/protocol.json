@@ -1,0 +1,17 @@
+{
+  "arm": "safety_loss",
+  "horizon": 200,
+  "dt": 0.05,
+  "source": {
+    "native_checkpoint": "71bb2472575561427074066959aa0f3231c2116bea7d548879c8413c050dbeee"
+  },
+  "script_sha256": "704db6c8a62ef148f3c07207a5d07568de31143bb0dd7a6c39fe6d58ca594f98",
+  "seeds": {
+    "dev": 20261207011,
+    "calibration": 20261207012,
+    "test": 20261207013
+  },
+  "test_n": 256,
+  "camera": "existing shared live straight-road renderer",
+  "registered_metrics": "8 s absolute lateral P95 and 6\u20138 s per-trajectory peak P95"
+}
