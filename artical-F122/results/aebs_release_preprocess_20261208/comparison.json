@@ -1,0 +1,266 @@
+{
+  "static": {
+    "clean": {
+      "published_spvc": {
+        "mae_cm": 98.46480508230108,
+        "p95_cm": 238.9881407116746
+      },
+      "bicubic_spvc": {
+        "mae_cm": 82.09598085018212,
+        "p95_cm": 236.13777234150956
+      },
+      "rgb_dino": {
+        "mae_cm": 2.6513522510739875,
+        "p95_cm": 6.995176008871721
+      }
+    },
+    "dark": {
+      "published_spvc": {
+        "mae_cm": 98.6202363636424,
+        "p95_cm": 239.58663144269138
+      },
+      "bicubic_spvc": {
+        "mae_cm": 101.39322398360265,
+        "p95_cm": 290.97301896508634
+      },
+      "rgb_dino": {
+        "mae_cm": 3.9981026870625516,
+        "p95_cm": 11.54755960355645
+      }
+    },
+    "bright": {
+      "published_spvc": {
+        "mae_cm": 101.55101691191845,
+        "p95_cm": 238.39923667478135
+      },
+      "bicubic_spvc": {
+        "mae_cm": 82.23361143245067,
+        "p95_cm": 232.71591590331465
+      },
+      "rgb_dino": {
+        "mae_cm": 5.6492044510247394,
+        "p95_cm": 17.23874056303459
+      }
+    },
+    "contrast_low": {
+      "published_spvc": {
+        "mae_cm": 98.6029902009096,
+        "p95_cm": 239.2878910084743
+      },
+      "bicubic_spvc": {
+        "mae_cm": 88.91063263724325,
+        "p95_cm": 258.79152177690383
+      },
+      "rgb_dino": {
+        "mae_cm": 4.360420100936251,
+        "p95_cm": 13.986864648423774
+      }
+    },
+    "contrast_high": {
+      "published_spvc": {
+        "mae_cm": 95.47059806290319,
+        "p95_cm": 232.03668288401775
+      },
+      "bicubic_spvc": {
+        "mae_cm": 76.44340884244556,
+        "p95_cm": 217.37499345888241
+      },
+      "rgb_dino": {
+        "mae_cm": 6.338509045447175,
+        "p95_cm": 19.062577811805326
+      }
+    },
+    "blur10": {
+      "published_spvc": {
+        "mae_cm": 104.56261763890522,
+        "p95_cm": 295.96184975392106
+      },
+      "bicubic_spvc": {
+        "mae_cm": 85.34442981570636,
+        "p95_cm": 267.646825425737
+      },
+      "rgb_dino": {
+        "mae_cm": 221.73308750048938,
+        "p95_cm": 426.1529297919364
+      }
+    },
+    "blur20": {
+      "published_spvc": {
+        "mae_cm": 119.24175845259687,
+        "p95_cm": 340.19149561186083
+      },
+      "bicubic_spvc": {
+        "mae_cm": 94.65492222990824,
+        "p95_cm": 317.44506315187414
+      },
+      "rgb_dino": {
+        "mae_cm": 293.8635016393298,
+        "p95_cm": 632.9616167452241
+      }
+    }
+  },
+  "deployment": {
+    "clean_2000": {
+      "published_spvc": {
+        "success": 482,
+        "timeout": 496,
+        "unsafe": 1022
+      },
+      "bicubic_spvc": {
+        "stopped_safe_outside_goal": 149,
+        "success": 674,
+        "timeout": 488,
+        "unsafe": 689
+      },
+      "rgb_dino": {
+        "success": 2000
+      }
+    },
+    "clean_5000": {
+      "published_spvc": {
+        "success": 1214,
+        "timeout": 1241,
+        "unsafe": 2545
+      },
+      "bicubic_spvc": {
+        "stopped_safe_outside_goal": 398,
+        "success": 1729,
+        "timeout": 1201,
+        "unsafe": 1672
+      },
+      "rgb_dino": {
+        "success": 5000
+      }
+    },
+    "dark_2000": {
+      "published_spvc": {
+        "success": 482,
+        "timeout": 496,
+        "unsafe": 1022
+      },
+      "bicubic_spvc": {
+        "stopped_safe_outside_goal": 181,
+        "success": 496,
+        "timeout": 301,
+        "unsafe": 1022
+      },
+      "rgb_dino": {
+        "success": 2000
+      }
+    },
+    "bright_2000": {
+      "published_spvc": {
+        "success": 482,
+        "timeout": 496,
+        "unsafe": 1022
+      },
+      "bicubic_spvc": {
+        "stopped_safe_outside_goal": 149,
+        "success": 496,
+        "timeout": 488,
+        "unsafe": 867
+      },
+      "rgb_dino": {
+        "success": 2000
+      }
+    },
+    "contrast_low_2000": {
+      "published_spvc": {
+        "success": 482,
+        "timeout": 496,
+        "unsafe": 1022
+      },
+      "bicubic_spvc": {
+        "success": 496,
+        "timeout": 637,
+        "unsafe": 867
+      },
+      "rgb_dino": {
+        "success": 2000
+      }
+    },
+    "contrast_high_2000": {
+      "published_spvc": {
+        "success": 482,
+        "timeout": 496,
+        "unsafe": 1022
+      },
+      "bicubic_spvc": {
+        "stopped_safe_outside_goal": 91,
+        "success": 494,
+        "timeout": 726,
+        "unsafe": 689
+      },
+      "rgb_dino": {
+        "success": 2000
+      }
+    },
+    "blur10_2000": {
+      "published_spvc": {
+        "success": 978,
+        "unsafe": 1022
+      },
+      "bicubic_spvc": {
+        "success": 496,
+        "timeout": 637,
+        "unsafe": 867
+      },
+      "rgb_dino": {
+        "unsafe": 2000
+      }
+    },
+    "blur20_2000": {
+      "published_spvc": {
+        "success": 978,
+        "unsafe": 1022
+      },
+      "bicubic_spvc": {
+        "success": 829,
+        "timeout": 149,
+        "unsafe": 1022
+      },
+      "rgb_dino": {
+        "success": 113,
+        "unsafe": 1887
+      }
+    }
+  },
+  "spvc_certificate": {
+    "synthesis": {
+      "rounds": 101,
+      "author_accepted": 57,
+      "scored": 0,
+      "selected": "last_verified.pt",
+      "selected_iteration": {
+        "iteration": 100,
+        "accepted": false,
+        "hard_violations": 12
+      },
+      "selection_rule": "best separated native score; final pre-update pair if no candidate scores",
+      "weights_sha256": "40577b89adf9184859dfe37113ff50e9d50f5be92237f87d22e2ed15e1d9aa44"
+    },
+    "audit": {
+      "status": "no_scored_candidate"
+    }
+  },
+  "model_files_sha256": {
+    "results/aebs_release_preprocess_20261208/upstream/Aebs/cGAN/mlp_supervised_ld4/mlp_supervised.pth": "06981be5a2e5ecd61b9df7c8e067ebef9ab088633d49a4c75717cfc5c5194470",
+    "results/aebs_release_preprocess_20261208/upstream/Aebs/controller/state_net_trained.pth": "1b1b8e324bcf60e56151df7a6138e9cf214741ac2ba92441e3458d23272fd7f2",
+    "results/aebs_release_preprocess_20261208/upstream/Aebs/controller/best_model/best_model.zip": "f168a27661e7146485449f06317080537bcd099a7c3a7b83cee81472d00143fa",
+    "/root/work_based_on_spvc/artical-F122/Aebs/paper_comparison/aebs_release_preprocess.py": "6bb3c1318ea6e2cb6f2d316f0eb6664c512dce6f24514fdeb4e1a876e892f9f6"
+  },
+  "actor_adapter_max_difference": [
+    0.0,
+    0.0
+  ],
+  "rgb_checkpoint_sha256": "5f336873d0805edf09f68867abc48003cba32433faedef5c91b208a3a30bcb2f",
+  "rgb_certificate": {
+    "source_policy_sha256": "5f336873d0805edf09f68867abc48003cba32433faedef5c91b208a3a30bcb2f",
+    "source_sbc_sha256": "d18d2965b4886d11058e8b70fc781200a580396d7f6ca075275be6f5b4284f94",
+    "envelope_radius_at_10m": 0.1499270380791131,
+    "continuous_state_numerical_interval_pass": true,
+    "actual_witnesses": 0,
+    "unresolved_cells": 0,
+    "floating_point_formal_proof": false
+  }
+}

@@ -96,10 +96,10 @@ def make_fig1_framework():
 
     rows = [
         (0.64, 0.23, '原 SPVC\n(AEBS 基线)', C_SPVC, '#FEF2F2', [
-            ('生成灰度逆向蒸馏', '状态+4D潜变量→生成32×32灰度图\n在生成图上训测距头，部署读真图\n【痛点】生成图与真图域失配'),
-            ('经验加性状态扰动', '按模型轨迹拟合全局加性噪声\n假设固定分布 μ，无整轨相机校准\n【痛点】真实测距半宽达 ±313.2 cm'),
-            ('条件期望随机屏障 (SBC)', "要求 E_μ[B(x')] ≤ B(x) - ε\n交替训练控制器与神经屏障\n【痛点】大误差下初态/危险域混叠"),
-            ('AEBS 同源复训表现', '静态 MAE: 82.10 cm\n5,000趟达标: 34.58% (1,672危险)\n证书: 初始11.32 > 危险7.09 (未过)'),
+            ('生成灰度逆向蒸馏', '状态+4D潜变量→生成32×32灰度图\n(含原发布5×5最亮池化+均值居中)\n【痛点】生成假图与多车色真图域失配'),
+            ('经验加性状态扰动', '按模型轨迹拟合全局加性噪声\n假设固定分布 μ，无整轨相机校准\n【痛点】5,000趟误差P95达 331.0 cm'),
+            ('条件期望随机屏障 (SBC)', "要求 E_μ[B(x')] ≤ B(x) - ε\n交替训练控制器与神经屏障\n【痛点】101轮均未通过区域分离"),
+            ('AEBS 同源复训表现', '发布预处理: MAE 98.46 cm, 达标24.3%\n(双三次适配: MAE 82.10 cm, 达标34.6%)\n证书: 101轮0个可计分SBC (未建立下界)'),
         ]),
         (0.35, 0.23, '原 SPVT\n(车道基线)', C_SPVT, '#F5F3FF', [
             ('低清像素直控+GAN代理', '状态+10D潜变量→生成16×8灰度图\n像素网络直接输出转向，不读航向\n【痛点】无显式航向反馈，17.9万参数'),
@@ -130,85 +130,94 @@ def make_fig1_framework():
 
 
 def make_fig2_frontend(recount, sem):
-    fig, axs = plt.subplots(1, 3, figsize=(15.8, 5.1), layout='constrained')
+    fig, axs = plt.subplots(1, 3, figsize=(16.2, 5.2), layout='constrained')
+    rel_dir = RES / 'aebs_release_preprocess_20261208'
+    rel_comp = json.loads((rel_dir / 'comparison.json').read_text())
+    rel_static = np.load(rel_dir / 'clean_static.npz')
 
     # Panel A: 12 appearances at true distance 6.196 m
     ax = axs[0]
     true_d = sem['example_label_m']
+    mask_ex = np.isclose(rel_static['distance_m'], true_d, atol=1e-5)
+    pub_ex = rel_static['published_spvc'][mask_ex].astype(float)
     groups = [
-        ('原 SPVC\n(生成灰度训)', sem['models']['spvc']['estimates_at_example_m'], C_SPVC),
+        ('SPVC 发布预处理\n(最亮池化+居中)', pub_ex, '#991B1B'),
+        ('SPVC 历史适配\n(双三次灰度)', sem['models']['spvc']['estimates_at_example_m'], C_SPVC),
         ('同源直接监督\nRGB CNN', sem['models']['cnn']['estimates_at_example_m'], C_DIAG),
-        ('我方前端\nRGB DINO', sem['models']['ours']['estimates_at_example_m'], C_OURS),
+        ('我方主线前端\nRGB DINO', sem['models']['ours']['estimates_at_example_m'], C_OURS),
     ]
-    ax.axhspan(5.0, 6.0, color='#FEE2E2', alpha=0.55, label='危险距离区 (≤ 6.0 m)')
+    ax.axhspan(4.5, 6.0, color='#FEE2E2', alpha=0.55, label='危险距离区 (≤ 6.0 m)')
     ax.axhline(6.0, color=C_DANGER, lw=1.4, ls=':')
     ax.axhline(true_d, color=C_SAFE, lw=2.0, ls='--', label=f'真实物理车距 ({true_d:.3f} m)')
 
     rng = np.random.default_rng(42)
     for idx, (label, vals, col) in enumerate(groups):
         vals = np.array(vals)
-        jitter = rng.uniform(-0.13, 0.13, size=len(vals))
-        ax.scatter(np.full_like(vals, idx) + jitter, vals, color=col, s=46, alpha=0.88, edgecolors='white', lw=0.6, zorder=4)
+        jitter = rng.uniform(-0.12, 0.12, size=len(vals))
+        ax.scatter(np.full_like(vals, idx) + jitter, vals, color=col, s=40, alpha=0.88, edgecolors='white', lw=0.6, zorder=4)
         vmin, vmax = vals.min(), vals.max()
-        ax.vlines(idx + 0.24, vmin, vmax, color=col, lw=2.4, zorder=4)
+        ax.vlines(idx + 0.23, vmin, vmax, color=col, lw=2.2, zorder=4)
         span_cm = (vmax - vmin) * 100
-        y_text = vmax + 0.22 if idx == 0 else vmax + 0.28
-        ax.text(idx, y_text, f'极差 {span_cm:.1f} cm\n[{vmin:.2f}, {vmax:.2f}] m',
-                ha='center', va='bottom', fontsize=8.6, fontweight='bold', color=col)
+        y_text = vmax + 0.18 if idx < 2 else vmax + 0.25
+        ax.text(idx, y_text, f'极差 {span_cm:.1f}cm\n[{vmin:.2f},{vmax:.2f}]',
+                ha='center', va='bottom', fontsize=7.9, fontweight='bold', color=col)
 
-    ax.set_xticks(range(3), [g[0] for g in groups])
-    ax.set_xlim(-0.45, 2.55)
-    ax.set_ylim(4.6, 9.95)
+    ax.set_xticks(range(4), [g[0] for g in groups], fontsize=8.4)
+    ax.set_xlim(-0.48, 3.55)
+    ax.set_ylim(4.45, 10.05)
     ax.set_ylabel('模型预测车距 (m)')
     ax.set_title('A  固定真车距 6.196 m 切换 12 种天气/车色外观', loc='left')
-    ax.legend(loc='upper right', frameon=True, facecolor='white', framealpha=0.9)
+    ax.legend(loc='upper right', fontsize=8.2, frameon=True, facecolor='white', framealpha=0.9)
 
-    # Panel B: Equal-grayscale single-variable ablation
+    # Panel B: Equal-grayscale single-variable ablation + published preprocess
     ax = axs[1]
     front = recount['front/summary.json']['arms']
+    pub_spvc = rel_comp['static']['clean']['published_spvc']['mae_cm']
     clean_spvc = recount['aebs']['clean']['spvc']['mae_cm']
     clean_ours = recount['aebs']['clean']['ours']['mae_cm']
     gen_gray = front['generated_gray']['conditions']['clean']['mae_cm']
     cam_gray = front['camera_gray']['conditions']['clean']['mae_cm']
 
-    labels_b = ['SPVC 原流程\n(生成灰度训)', '等结构受控*\n生成灰度训', '等结构受控*\n真实相机灰度训', '我方部署前端\nRGB DINO']
-    vals_b = [clean_spvc, gen_gray, cam_gray, clean_ours]
-    cols_b = [C_SPVC, '#94A3B8', '#0284C7', C_OURS]
-    bars = ax.bar(range(4), vals_b, color=cols_b, width=0.58)
-    ax.bar_label(bars, labels=[f'{v:.2f} cm' for v in vals_b], padding=4, fontsize=9.2, fontweight='bold')
-    ax.annotate('仅把训练图从“生成假图”\n换成“真实相机灰度”:\n误差骤降 98.8%!',
-                xy=(2, cam_gray + 6), xytext=(2.18, 76),
-                ha='center', fontsize=8.8, fontweight='bold', color='#0369A1',
-                bbox=dict(boxstyle='round,pad=0.3', facecolor='#E0F2FE', edgecolor='#0284C7'),
+    labels_b = ['SPVC 发布\n预处理复训', 'SPVC 双三次\n灰度复训', '受控等结构*\n生成假图训', '受控等结构*\n真相机灰度训', '我方主线\nRGB DINO']
+    vals_b = [pub_spvc, clean_spvc, gen_gray, cam_gray, clean_ours]
+    cols_b = ['#991B1B', C_SPVC, '#94A3B8', '#0284C7', C_OURS]
+    bars = ax.bar(range(5), vals_b, color=cols_b, width=0.58)
+    ax.bar_label(bars, labels=[f'{v:.2f}' for v in vals_b], padding=3, fontsize=8.6, fontweight='bold')
+    ax.annotate('恢复发布池化仍达 98.46 cm;\n仅把训练源从“假图”换成“真图”:\n误差骤降 98.8% (117.89→1.47)!',
+                xy=(3, cam_gray + 6), xytext=(2.85, 76),
+                ha='center', fontsize=8.3, fontweight='bold', color='#0369A1',
+                bbox=dict(boxstyle='round,pad=0.28', facecolor='#E0F2FE', edgecolor='#0284C7'),
                 arrowprops=dict(arrowstyle='->', color='#0284C7', lw=1.5))
-    ax.set_xticks(range(4), labels_b)
-    ax.set_ylim(0, 142)
+    ax.set_xticks(range(5), labels_b, fontsize=8.3)
+    ax.set_ylim(0, 145)
     ax.set_ylabel('7,212 张留出原图静态 MAE (cm，越低越准)')
-    ax.set_title('B  等灰度单变量消融：定位原图大误差真因', loc='left')
-    ax.text(0.02, 0.96, '* 中间两组网络结构、32×32灰度输入与超参完全相同',
-            transform=ax.transAxes, va='top', fontsize=8.3, color='#475569')
+    ax.set_title('B  恢复发布预处理与等灰度消融：锁定生成假图失配真因', loc='left')
+    ax.text(0.02, 0.96, '* 第3、4组网络结构、32×32灰度输入与超参完全相同',
+            transform=ax.transAxes, va='top', fontsize=8.0, color='#475569')
 
     # Panel C: Photometric robustness vs strong blur boundary
     ax = axs[2]
     conds = ['clean', 'dark', 'bright', 'contrast_low', 'contrast_high', 'blur10', 'blur20']
     c_names = ['原图', '变暗\n×0.7', '变亮\n×1.3', '低对比\n×0.7', '高对比\n×1.3', '强模糊\nσ=10', '强模糊\nσ=20']
+    y_pub = [rel_comp['static'][c]['published_spvc']['mae_cm'] for c in conds]
     y_spvc = [recount['aebs'][c]['spvc']['mae_cm'] for c in conds]
     y_camg = [front['camera_gray']['conditions'][c]['mae_cm'] for c in conds]
     y_ours = [recount['aebs'][c]['ours']['mae_cm'] for c in conds]
 
     xx = np.arange(len(conds))
     ax.axvspan(4.5, 6.5, color='#FEF3C7', alpha=0.55)
-    ax.text(5.5, 315, '高频退化翻转区\n(方法适用边界)', ha='center', va='top',
-            fontsize=8.6, fontweight='bold', color='#92400E')
-    w = 0.26
-    ax.bar(xx - w, y_spvc, width=w, color=C_SPVC, label='SPVC 生成灰度')
-    ax.bar(xx, y_camg, width=w, color='#0284C7', label='相机灰度直接监督')
-    ax.bar(xx + w, y_ours, width=w, color=C_OURS, label='我方 RGB DINO')
+    ax.text(5.5, 318, '高频退化翻转区\n(方法适用边界)', ha='center', va='top',
+            fontsize=8.4, fontweight='bold', color='#92400E')
+    w = 0.20
+    ax.bar(xx - 1.5 * w, y_pub, width=w, color='#991B1B', label='SPVC 发布预处理')
+    ax.bar(xx - 0.5 * w, y_spvc, width=w, color=C_SPVC, label='SPVC 双三次灰度')
+    ax.bar(xx + 0.5 * w, y_camg, width=w, color='#0284C7', label='相机灰度直接监督')
+    ax.bar(xx + 1.5 * w, y_ours, width=w, color=C_OURS, label='我方 RGB DINO')
     ax.set_xticks(xx, c_names)
     ax.set_ylim(0, 340)
     ax.set_ylabel('留出图静态测距 MAE (cm)')
     ax.set_title('C  光度变化稳定性 vs. 强高斯模糊边界', loc='left')
-    ax.legend(loc='upper left', frameon=True, facecolor='white', framealpha=0.9)
+    ax.legend(loc='upper left', fontsize=8.0, frameon=True, facecolor='white', framealpha=0.9)
 
     fig.savefig(OUT / 'fig2_frontend_mechanism.png', dpi=220, bbox_inches='tight', facecolor='white')
     plt.close(fig)
@@ -217,18 +226,20 @@ def make_fig2_frontend(recount, sem):
 def make_fig3_cp_enclosure():
     fig, axs = plt.subplots(1, 3, figsize=(15.8, 5.1), layout='constrained')
 
-    # Panel A: Empirical CDF of 5,000 fresh blind trajectory max errors + physical tube inset
+    # Panel A: Empirical CDF of 5,000 fresh blind trajectory max errors
     ax = axs[0]
     fresh_ours = np.load(RES / 'paper_claims_matched_r1/fresh_camera/ours.npz')['scores'] * 100
     fresh_spvc = np.load(RES / 'paper_claims_matched_r1/fresh_camera/spvc.npz')['scores'] * 100
+    fresh_pub = np.load(RES / 'aebs_release_preprocess_20261208/clean_5000_episodes.npz')['scores'] * 100
     q_ours = 14.6651535
     q_spvc = 313.2372343
 
-    for arr, col, lbl in [(fresh_ours, C_OURS, '我方 RGB DINO (5,000趟)'),
-                          (fresh_spvc, C_SPVC, 'SPVC 完整复训 (5,000趟)')]:
+    for arr, col, ls_i, lbl in [(fresh_ours, C_OURS, '-', '我方 RGB DINO (5,000趟)'),
+                                (fresh_spvc, C_SPVC, '--', 'SPVC 双三次适配 (5,000趟)'),
+                                (fresh_pub, '#991B1B', '-', 'SPVC 发布预处理复训 (5,000趟)')]:
         s = np.sort(arr)
         cdf = np.arange(1, len(s) + 1) / len(s) * 100
-        ax.plot(s, cdf, lw=2.4, color=col, label=lbl)
+        ax.plot(s, cdf, lw=2.3, ls=ls_i, color=col, label=lbl)
 
     ax.axhline(95.0, color='#334155', ls='--', lw=1.3, label='95% 边际覆盖目标线')
     ax.axvline(q_ours, color=C_OURS, ls=':', lw=1.8)
@@ -241,11 +252,11 @@ def make_fig3_cp_enclosure():
                 fontsize=8.7, fontweight='bold', color=C_OURS,
                 bbox=dict(boxstyle='round,pad=0.3', facecolor='#ECFEFF', edgecolor=C_OURS),
                 arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.5))
-    ax.annotate(f'SPVC 校准半宽\nq = {q_spvc:.2f} cm (宽 21.4 倍)\n(实测 97.16% 入界)',
-                xy=(q_spvc, 97), xytext=(36, 22),
-                fontsize=8.7, fontweight='bold', color=C_SPVC,
-                bbox=dict(boxstyle='round,pad=0.3', facecolor='#FEF2F2', edgecolor=C_SPVC),
-                arrowprops=dict(arrowstyle='->', color=C_SPVC, lw=1.5))
+    ax.annotate(f'SPVC 整轨误差宽 21~23 倍:\n双三次 q = {q_spvc:.2f} cm (21.4×)\n发布版 P95 = 330.95 cm (22.6×)',
+                xy=(q_spvc, 95), xytext=(20.5, 62),
+                fontsize=8.3, fontweight='bold', color='#991B1B',
+                bbox=dict(boxstyle='round,pad=0.3', facecolor='#FEF2F2', edgecolor='#991B1B'),
+                arrowprops=dict(arrowstyle='->', color='#991B1B', lw=1.5))
     ax.set_xlabel('单趟轨迹最大测距误差 max_t |e_t| (cm，对数坐标)')
     ax.set_ylabel('整趟轨迹不越界的累积比例 (%)')
     ax.set_title('A  AEBS 5,000 趟盲测：95% 整轨误差管收窄 21.4 倍', loc='left')
@@ -588,6 +599,7 @@ def make_fig5_closed_loop(recount):
     ax = axs[0]
     fr_ours = np.load(RES / 'paper_claims_matched_r1/fresh_camera/ours.npz')['outcomes']
     fr_spvc = np.load(RES / 'paper_claims_matched_r1/fresh_camera/spvc.npz')['outcomes']
+    fr_pub = np.load(RES / 'aebs_release_preprocess_20261208/clean_5000_episodes.npz')['outcomes']
 
     def counts(arr):
         n = len(arr)
@@ -597,35 +609,34 @@ def make_fig5_closed_loop(recount):
         tim = np.sum(arr == 'timeout') / n * 100
         return suc, ear, tim, uns
 
+    s_pub = counts(fr_pub)
     s_spvc = counts(fr_spvc)
     s_ours = counts(fr_ours)
     cats = ['安全停进目标(5~6m)', '提前停在6m外', '超时未停稳', '危险超速近障']
     cat_cols = [C_OURS, '#64748B', C_WARN, C_DANGER]
 
-    x = np.arange(2)
-    bottoms = np.zeros(2)
+    x = np.arange(3)
+    bottoms = np.zeros(3)
     for idx, (cname, ccol) in enumerate(zip(cats, cat_cols)):
-        vals = [s_spvc[idx], s_ours[idx]]
-        ax.bar(x, vals, bottom=bottoms, width=0.42, color=ccol, label=cname)
+        vals = [s_pub[idx], s_spvc[idx], s_ours[idx]]
+        ax.bar(x, vals, bottom=bottoms, width=0.48, color=ccol, label=cname)
         for xi, v in enumerate(vals):
             if v >= 6.5:
                 ax.text(xi, bottoms[xi] + v / 2, f'{v:.1f}%', ha='center', va='center',
-                        color='white', fontweight='bold', fontsize=9.0)
+                        color='white', fontweight='bold', fontsize=8.6)
         bottoms += vals
 
-    ax.axhline(67.87, color=C_SPVC, ls='--', lw=1.5)
     ax.axhline(95.93, color=C_SAFE, ls='-.', lw=1.7)
-    ax.text(0.28, 69.5, 'SPVC 实测避险上限 67.87%', fontsize=8.2, fontweight='bold', color=C_SPVC,
-            bbox=dict(boxstyle='round,pad=0.15', facecolor='white', edgecolor='none', alpha=0.85))
-    ax.text(0.24, 97.5, '我方有证书核验避险下限 95.93%', fontsize=8.2, fontweight='bold', color=C_SAFE,
-            bbox=dict(boxstyle='round,pad=0.15', facecolor='white', edgecolor='none', alpha=0.85))
+    ax.text(0.05, 102.0, '我方 ±14.99cm 证书覆盖 4,824/5,000 趟 (联合95%置信避险下限 95.93%)',
+            fontsize=7.8, fontweight='bold', color=C_SAFE,
+            bbox=dict(boxstyle='round,pad=0.15', facecolor='white', edgecolor='none', alpha=0.88))
 
-    ax.set_xticks(x, ['SPVC 完整复训\n(限时均时 17.03 s)', '我方 RGB DINO + 鲁棒策略\n(限时均时 8.48 s，0 危险)'])
-    ax.set_xlim(-0.48, 1.48)
-    ax.set_ylim(0, 129)
+    ax.set_xticks(x, ['SPVC 发布预处理\n(均时17.70s, 危险50.9%)', 'SPVC 双三次灰度\n(均时17.03s, 危险33.4%)', '我方 RGB DINO\n(均时8.48s, 0危险)'], fontsize=8.3)
+    ax.set_xlim(-0.55, 2.55)
+    ax.set_ylim(0, 130)
     ax.set_ylabel('5,000 条新配对轨迹结局占比 (%)')
-    ax.set_title('A  AEBS 5,000 趟闭环：理论安全下界反超对手实测上界', loc='left')
-    ax.legend(loc='upper center', ncols=2, fontsize=7.8, frameon=True, facecolor='white', framealpha=0.94)
+    ax.set_title('A  AEBS 5,000 趟闭环：恢复发布预处理后我方优势更显著', loc='left')
+    ax.legend(loc='upper center', ncols=2, fontsize=7.7, frameon=True, facecolor='white', framealpha=0.94)
 
     # Panel B: Lane keeping repaired audited vs SPVT tolerance curve & 2026-12-07 tail refinement
     ax = axs[1]
