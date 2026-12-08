@@ -1,4 +1,6 @@
-# SPVC 改进项目
+基于鲁棒屏障证书的视觉控制器形式化合成研究
+
+Research on Formal Synthesis of Vision-Based Controllers via Robust Barrier Certificates
 
 项目沿用 SPVC 的视觉反馈控制和非负神经屏障表示，把 cGAN 图像代理接口换成 DINO 低维观测与状态代理。轨迹级 CP 校准相机与代理之间的误差，鲁棒屏障检查允许误差下的闭环后继。
 
