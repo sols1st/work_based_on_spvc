@@ -517,6 +517,153 @@ def make_fig5_mainline_closed_loop(recount, rel_comp):
     plt.close(fig)
 
 
+def make_fig_lane_time_evolution():
+    pure = np.load(RES / 'lane_pure_straight_A_1209/test.npz')
+    old = np.load(RES / 'lane_tail_refinement_20261207/old/test.npz')
+    spvt_b = np.load(RES / 'lane_tail_refinement_20261207/spvt_bound/test.npz')
+    spvt_s = np.load(RES / 'lane_tail_refinement_20261207/spvt_safety/test.npz')
+
+    t = np.arange(pure['states'].shape[1]) * 0.05
+    t_act = np.arange(pure['actions'].shape[1]) * 0.05
+
+    e_pure = np.abs(pure['states'][..., 0])
+    e_old = np.abs(old['states'][..., 0])
+    e_sb = np.abs(spvt_b['states'][..., 0])
+    e_ss = np.abs(spvt_s['states'][..., 0])
+
+    fig, axs = plt.subplots(2, 2, figsize=(15.6, 9.2), layout='constrained')
+
+    # --- Panel A: 0~10s Full-Horizon Convergence (256 paired trajectories: Median + P95 band) ---
+    ax = axs[0, 0]
+    for arr, col, ls_m, lw_m, lbl, do_fill in [
+        (e_ss, '#A855F7', '-.', 1.9, '原生 SPVT safety_loss (中位数 / P95虚线)', False),
+        (e_sb, C_SPVT, '-', 2.2, '原生 SPVT bound_gap (中位数实线 + P95阴影)', True),
+        (e_old, C_OURS_LIGHT, '--', 2.0, '我方初版 4×4 池化 DINO (中位数 / P95细线)', False),
+        (e_pure, C_OURS, '-', 2.7, '我方 12/09 纯神经 ConvHead+平滑MLP (中位数 + P95阴影)', True),
+    ]:
+        med = np.median(arr, axis=0)
+        p95 = np.quantile(arr, 0.95, axis=0)
+        ax.plot(t, med, ls=ls_m, color=col, lw=lw_m, label=lbl, zorder=4)
+        if do_fill:
+            ax.fill_between(t, med, p95, color=col, alpha=0.16, zorder=2)
+            ax.plot(t, p95, ls=':', color=col, lw=1.5, alpha=0.95, zorder=3)
+        else:
+            ax.plot(t, p95, ls=':', color=col, lw=1.2, alpha=0.75, zorder=3)
+
+    ax.axvline(2.0, color='#64748B', ls='--', lw=1.2, alpha=0.7)
+    ax.text(2.08, 56.5, 't = 2.0 s\n(稳态评测起点)', fontsize=8.0, color='#475569', va='top')
+    ax.annotate('t = 2.0 s 时 P95 对比:\n我方纯神经仅 1.22 cm\nSPVT bound_gap 仍达 20.01 cm (宽 16.4 倍!)',
+                xy=(2.0, 1.4), xytext=(3.55, 29.0),
+                fontsize=8.2, fontweight='bold', color=C_OURS,
+                bbox=dict(boxstyle='round,pad=0.3', facecolor='#ECFEFF', edgecolor=C_OURS),
+                arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.4))
+
+    ax.set_xlim(0, 10.0)
+    ax.set_ylim(0, 62)
+    ax.set_xlabel('闭环运行时间 t (s)')
+    ax.set_ylabel('距车道中线绝对偏差 |e(t)| (cm)')
+    ax.set_title('A  0~10 s 全程收敛对比 (256 趟配对)：距车道中线距离随时间变化', loc='left')
+    ax.legend(loc='upper right', fontsize=7.8, frameon=True, facecolor='white', framealpha=0.94)
+
+    # --- Panel B: 2~10s Steady-State Zoom (0~8.8 cm) vs ±3 cm Target Band ---
+    ax = axs[0, 1]
+    sl = slice(40, None)
+    tz = t[sl]
+    ax.axhspan(0, 3.0, color='#DCFCE7', alpha=0.65, zorder=1, label='±3 cm 严格持续贴线目标带')
+    ax.axhline(3.0, color=C_SAFE, ls='--', lw=1.5, zorder=2)
+
+    for arr, col, ls_p, lbl_p, lbl_m in [
+        (e_sb, C_SPVT, '-', 'SPVT bound_gap：P95 (实线) / 中位数 (点线)', None),
+        (e_old, C_OURS_LIGHT, '--', '我方初版 4×4 池化：P95 (虚线) / 中位数 (点线)', None),
+        (e_pure, C_OURS, '-', '我方 12/09 纯神经版：P95 (粗实线) / 中位数 (点线)', None),
+    ]:
+        p95 = np.quantile(arr[:, sl], 0.95, axis=0)
+        med = np.median(arr[:, sl], axis=0)
+        ax.plot(tz, p95, ls=ls_p, color=col, lw=2.5 if col == C_OURS else 2.2, label=lbl_p, zorder=4)
+        ax.plot(tz, med, ls=':', color=col, lw=1.5, alpha=0.85, zorder=3)
+
+    ax.annotate('SPVT P95 直到 t ≈ 6.2 s 才进入 3 cm 带\n(故 2~10s 持续 ±3cm 仅 41/256)',
+                xy=(6.15, 3.0), xytext=(5.55, 6.25),
+                fontsize=8.0, fontweight='bold', color=C_SPVT,
+                bbox=dict(boxstyle='round,pad=0.26', facecolor='#F5F3FF', edgecolor=C_SPVT),
+                arrowprops=dict(arrowstyle='->', color=C_SPVT, lw=1.3))
+    ax.annotate('我方纯神经版全程紧贴 0 cm:\n4~10 s P95 稳在 0.10~0.11 cm (中位数 0.05 cm)\n2~10 s 持续 ±3cm 达 256/256 (100%)!',
+                xy=(7.0, 0.14), xytext=(4.35, 1.15),
+                fontsize=8.0, fontweight='bold', color=C_OURS,
+                bbox=dict(boxstyle='round,pad=0.26', facecolor='#ECFEFF', edgecolor=C_OURS),
+                arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.4))
+
+    ax.set_xlim(2.0, 10.0)
+    ax.set_ylim(0, 8.8)
+    ax.set_xlabel('稳态跟踪时间 t (s，自第 2.0 s 起局部放大)')
+    ax.set_ylabel('距车道中线绝对偏差 |e(t)| (cm)')
+    ax.set_title('B  2~10 s 稳态贴线局部放大：256 趟尾部 P95 与中位数演化', loc='left')
+    ax.legend(loc='upper right', fontsize=7.6, frameon=True, facecolor='white', framealpha=0.94)
+
+    # --- Panel C: Single Representative Paired Episode (#19: e0=+58.0cm, psi0=+3.7deg) Signed e(t) ---
+    idx = 19
+    st0 = pure['states'][idx, 0]
+    ax = axs[1, 0]
+    ax.axhspan(-3.0, 3.0, color='#DCFCE7', alpha=0.60, zorder=1, label='±3 cm 中线目标带')
+    ax.axhline(0.0, color='#334155', ls='--', lw=1.1, zorder=2, label='车道理想中线 (e = 0 cm)')
+
+    ax.plot(t, spvt_b['states'][idx, :, 0], '-', color=C_SPVT, lw=2.2,
+            label='原生 SPVT bound_gap (2s时仍偏 +23.2 cm)', zorder=3)
+    ax.plot(t, old['states'][idx, :, 0], '--', color=C_OURS_LIGHT, lw=1.9,
+            label='我方初版 4×4 池化 (稳态在 ±5.3 cm 波动)', zorder=3)
+    ax.plot(t, pure['states'][idx, :, 0], '-', color=C_OURS, lw=2.6,
+            label='我方 12/09 纯神经版 (2s回中, 4~10s锁死 0.0~0.08 cm)', zorder=5)
+
+    ax.scatter([0.0], [st0[0]], color='#0F172A', s=45, zorder=6)
+    ax.annotate(f'共享恶劣初态 (#19):\n偏右 +{st0[0]:.1f} cm 且车头仍向右偏 +{st0[1]:.1f}°',
+                xy=(0.0, st0[0]), xytext=(1.35, 51.0),
+                fontsize=8.1, fontweight='bold', color='#1E293B',
+                bbox=dict(boxstyle='round,pad=0.25', facecolor='#F8FAFC', edgecolor='#94A3B8'),
+                arrowprops=dict(arrowstyle='->', color='#475569', lw=1.2))
+    ax.annotate('我方纯神经版约 2.1 s 贴紧中线,\n后续全程稳在中线 ±0.1 cm 内',
+                xy=(4.5, 0.0), xytext=(4.3, -11.8),
+                fontsize=8.0, fontweight='bold', color=C_OURS,
+                bbox=dict(boxstyle='round,pad=0.24', facecolor='#ECFEFF', edgecolor=C_OURS),
+                arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.3))
+
+    ax.set_xlim(0, 10.0)
+    ax.set_ylim(-15, 66)
+    ax.set_xlabel('闭环运行时间 t (s)')
+    ax.set_ylabel('有符号横向位置 e(t) (cm，正偏右/负偏左)')
+    ax.set_title('C  同一典型大偏置初态 (#19) 单趟实录：与车道中线有符号距离 e(t)', loc='left')
+    ax.legend(loc='upper right', fontsize=7.6, frameon=True, facecolor='white', framealpha=0.94)
+
+    # --- Panel D: Same Paired Episode (#19) Steering Angle δ(t) over Time ---
+    ax = axs[1, 1]
+    ax.axhline(0.0, color='#334155', ls='--', lw=1.0, alpha=0.7, zorder=1)
+    u_old = old['actions'][idx] * 30.0
+    u_sb = spvt_b['actions'][idx] * 30.0
+    u_pure = pure['actions'][idx] * 30.0
+
+    ax.plot(t_act, u_old, '--', color=C_OURS_LIGHT, lw=1.6, alpha=0.85,
+            label='我方初版 4×4 池化 (本趟均变 2.33°/步，稳态持续微抖)', zorder=2)
+    ax.plot(t_act, u_sb, '-', color=C_SPVT, lw=2.1,
+            label='原生 SPVT bound_gap (本趟均变 0.67°/步；256趟均变 0.61°)', zorder=3)
+    ax.plot(t_act, u_pure, '-', color=C_OURS, lw=2.5,
+            label='我方 12/09 纯神经版 (本趟均变 0.54°/步；256趟均变 0.44°)', zorder=4)
+
+    ax.annotate('消除初版 4×4 粗池化高频微抖:\n2.5 s 后方向盘平顺贴近 0° 无抖动,\n全 256 趟比 SPVT 更平顺 (-27.2%)!',
+                xy=(5.5, 0.2), xytext=(3.8, -19.5),
+                fontsize=8.1, fontweight='bold', color=C_OURS,
+                bbox=dict(boxstyle='round,pad=0.28', facecolor='#ECFEFF', edgecolor=C_OURS),
+                arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.4))
+
+    ax.set_xlim(0, 10.0)
+    ax.set_ylim(-29, 18)
+    ax.set_xlabel('闭环运行时间 t (s)')
+    ax.set_ylabel('前轮转向角指令 δ(t) (°)')
+    ax.set_title('D  同一单趟轨迹 (#19) 前轮转向角随时间变化：根除抖动且比 SPVT 更平顺', loc='left')
+    ax.legend(loc='upper right', fontsize=7.6, frameon=True, facecolor='white', framealpha=0.94)
+
+    fig.savefig(OUT / 'fig_lane_center_time_evolution_20261209.png', dpi=220, bbox_inches='tight', facecolor='white')
+    plt.close(fig)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     setup_style()
@@ -525,6 +672,7 @@ def main():
     make_fig1_mainline_framework()
     make_fig4_mainline_barrier(recount)
     make_fig5_mainline_closed_loop(recount, rel_comp)
+    make_fig_lane_time_evolution()
     print('Generated advisor mainline figures in:', OUT)
 
 
