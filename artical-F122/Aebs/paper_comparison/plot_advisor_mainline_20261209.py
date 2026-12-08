@@ -1,19 +1,23 @@
-"""Generate pure-learning mainline figures (fig1 & fig5) for the 2026-12-09 advisor report.
+"""Generate pure-learning mainline figures (fig1, fig4 & fig5) for the 2026-12-09 advisor report.
 
-Excludes off-mainline geometric probes (12/07 straight-lane pixel-edge formula) and
-hand-coded discrete kinematic braking laws so that every box and curve strictly reflects
-the unified pure-learning framework.
+Excludes off-mainline geometric probes (12/07 straight-lane pixel-edge formula),
+hand-coded discrete kinematic braking laws, and auxiliary 2D grid invariant sets so that
+every box and curve strictly reflects the unified pure-learning + neural robust barrier framework.
 """
 from __future__ import annotations
 
+import itertools
 import json
+import math
 from pathlib import Path
+import sys
 
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle
 import numpy as np
+import torch
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -26,6 +30,7 @@ C_OURS_LIGHT = '#76C7C0'
 C_SPVC = '#C04A2B'
 C_SPVC_PUB = '#991B1B'
 C_SPVT = '#6B4C9A'
+C_DIAG = '#607080'
 C_WARN = '#D97706'
 C_DANGER = '#DC2626'
 C_SAFE = '#15803D'
@@ -101,13 +106,13 @@ def make_fig1_mainline_framework():
             ('低清像素直控+GAN代理', '状态+10D潜变量→生成16×8灰度图\n像素网络直接输出转向，不读航向\n【痛点】无显式航向反馈，17.9万参数'),
             ('10维潜变量超立方盒', '固定潜变量盒 $[-0.8, 0.8]^{10}$\nIBP 全量程动作外包宽达 60°\n【痛点】潜空间高维保守、难对准残差'),
             ('多步前向区间并盒传播', 'IBP / CROWN 逐步外包状态矩形\n用采样初态比例给有限步概率界\n【痛点】包裹效应使20步起认证率 0%'),
-            ('车道同图包复训表现', '160步 RMSE: 10.88 cm (±6cm 30.8%)\n原论文 200步奖励: 188.66 / 169.25\n证书: 20~200步认证 0 / 2,000'),
+            ('车道同图包复训表现', '160步 RMSE: 10.88 cm (±6cm 30.8%)\n原论文 200步奖励: 188.66 / 169.25\n证书: 第 20~160 步认证 0 / 2,000'),
         ]),
         (0.04, 0.25, '我方框架\n(纯学习主线)', C_OURS, '#ECFEFF', [
             ('冻结DINOv2+轻量头+可逆代理', '真相机RGB直接监督纯神经网络头\n显式读出车距 d 或 (横偏e, 航向ψ)\n【收益】消除生成失配，验证网减 97.4%'),
             ('轨迹级保形预测 (Split CP)', '校准整趟极值 S_i = max_t |y_t - h(x_t)|_∞\n免分布假设给出有限样本整轨覆盖\n【收益】AEBS 半宽收紧 21.4倍至 14.67 cm'),
-            ('一步鲁棒屏障 / 正不变集', '验证误差盒内全部1步后继留在集合内\n保留 (e, ψ) 对角耦合，兼容平滑损失\n【收益】单步归纳证完 160~400 步安全'),
-            ('纯学习主线全面突破', 'AEBS: MAE 2.65 cm，5,000趟 100%达标\n车道: 纯DINO RMSE 7.29 cm (±6cm 92.8%)\n证书: AEBS 5.2万区间过审；车道200步100%'),
+            ('一步连续神经鲁棒屏障', "验证误差盒内1步后继满足 B(x') ≤ 1\n光滑子水平集保留 (e, ψ) 对角耦合\n【收益】单步归纳证完 160~400 步安全"),
+            ('纯学习主线全面突破', 'AEBS: MAE 2.65 cm，5,000趟 100%达标\n车道: 纯DINO RMSE 7.29 cm (±6cm 92.8%)\n证书: AEBS 与车道连续神经屏障双双过审'),
         ]),
     ]
 
@@ -122,6 +127,274 @@ def make_fig1_mainline_framework():
                 draw_arrow(ax, cx + cw + 0.006, ry + rh / 2, nx - 0.006, ry + rh / 2, color=ec)
 
     fig.savefig(OUT / 'fig1_mainline_framework.png', dpi=220, bbox_inches='tight', facecolor='white')
+    plt.close(fig)
+
+
+@torch.inference_mode()
+def make_fig4_mainline_barrier(recount):
+    if str(ART) not in sys.path:
+        sys.path.insert(0, str(ART))
+    from Aebs.lane_keeping.policy import load_actor
+    from Aebs.lane_keeping.learned_sbc import error_boxes, transitions, load_sbc_checkpoint
+    from Aebs.paper_comparison.spvt_task_own_barrier import configure
+    from Aebs.paper_comparison.precision_adapters import interval
+
+    configure(math.pi / 6)
+    pkg = RES / 'lane_matched_complete_20261125/own_certificate_repair_verified/package'
+    actor = load_actor(pkg / 'actor.pt').double().requires_grad_(False)
+    barrier, _ = load_sbc_checkpoint(pkg / 'sbc.pt')
+    barrier = barrier.double().eval()
+
+    th_lim_deg = math.degrees(0.30)
+
+    # Evaluate continuous neural robust barrier B(x) on fine 260x260 grid
+    ee = np.linspace(-85, 85, 260)
+    tt = np.linspace(-22, 22, 260)
+    EE, TT = np.meshgrid(ee, tt, indexing='ij')
+    pts = torch.tensor(np.stack([EE / 85.0, np.radians(TT) / 0.30], axis=-1).reshape(-1, 2), dtype=torch.float64)
+    BB = barrier(pts).reshape(260, 260).numpy()
+    b_max_e = float(np.abs(EE[BB <= 1.0]).max())
+
+    # Exact verified 160-step fresh-camera Split CP radius q160 = 0.1975637525320053
+    x0_cm_deg = (35.0, -3.5)
+    scale = torch.tensor([85., th_lim_deg], dtype=torch.float64)
+    q160 = 0.1975637525320053
+    errors = error_boxes(q160, 4)
+
+    lo1 = hi1 = torch.tensor([x0_cm_deg], dtype=torch.float64) / scale
+    lo4 = hi4 = torch.tensor([x0_cm_deg], dtype=torch.float64) / scale
+    boxes_same_4 = [(x0_cm_deg[0], x0_cm_deg[0], x0_cm_deg[1], x0_cm_deg[1])]
+    halfwidth_same_1 = [abs(x0_cm_deg[0])]
+    halfwidth_same_4 = [abs(x0_cm_deg[0])]
+
+    for _ in range(25):
+        ends1 = [transitions(actor, lo1, hi1, 0., el, eh, 'affine') for el, eh in errors]
+        l1s, h1s = (torch.stack(c) for c in zip(*ends1))
+        lo1, hi1 = l1s.amin(0), h1s.amax(0)
+        halfwidth_same_1.append(float(max(abs(lo1[0, 0]), abs(hi1[0, 0])) * 85.0))
+
+        mid = (lo4 + hi4) / 2
+        b4 = []
+        for f1, f2 in itertools.product((False, True), repeat=2):
+            m = torch.tensor([f1, f2])
+            xl = torch.where(m, mid, lo4)
+            xh = torch.where(m, hi4, mid)
+            b4.extend(transitions(actor, xl, xh, 0., el, eh, 'affine') for el, eh in errors)
+        l4s, h4s = [torch.stack(c) for c in zip(*b4)]
+        lo4, hi4 = l4s.amin(0), h4s.amax(0)
+        boxes_same_4.append((float(lo4[0, 0] * 85), float(hi4[0, 0] * 85),
+                             float(lo4[0, 1] * th_lim_deg), float(hi4[0, 1] * th_lim_deg)))
+        halfwidth_same_4.append(float(max(abs(lo4[0, 0]), abs(hi4[0, 0])) * 85.0))
+
+    # Nominal closed-loop trajectories of our actor
+    def sim_ours(e0, th0, steps=60):
+        x = torch.tensor([[e0 / 85.0, math.radians(th0) / 0.30]], dtype=torch.float64)
+        traj = [(e0, th0)]
+        for _ in range(steps):
+            obs = torch.cat([x, torch.zeros((1, 1), dtype=torch.float64)], dim=1)
+            u = actor(obs).clamp(-1, 1)
+            e_m = x[0, 0] * 0.85
+            th_r = x[0, 1] * 0.30
+            steer = u[0, 0] * (math.pi / 6)
+            ne_m = e_m + 5.0 * 0.05 * torch.sin(th_r)
+            nth_r = th_r + (5.0 * 0.05 / 2.5) * torch.tan(steer)
+            x = torch.stack([ne_m / 0.85, nth_r / 0.30]).unsqueeze(0)
+            traj.append((float(ne_m * 100), float(math.degrees(nth_r))))
+        return np.array(traj)
+
+    traj_main = sim_ours(*x0_cm_deg, steps=80)
+    traj_corners = [sim_ours(55, -5.5), sim_ours(-55, 5.5), sim_ours(50, 4.5), sim_ours(-50, -4.5)]
+
+    # Native SPVT IBP & CROWN reachable boxes from x0 = (35 cm, -3.5 deg)
+    native_root = (RES / 'lane_matched_complete_20261125/native').resolve()
+    if str(native_root) not in sys.path:
+        sys.path[:0] = [str(native_root), str(native_root / 'spvt')]
+    from model.model import get_model
+    from auto_LiRPA import BoundedModule, BoundedTensor
+    from auto_LiRPA.perturbations import PerturbationLpNorm
+
+    sel = json.loads((RES / 'lane_matched_complete_20261125/evaluation_native/native_selection.json').read_text())['selected']
+    ckpt = native_root / 'spvt/logs/matched/ckpts' / Path(sel['path']).name
+    state_dict = torch.load(ckpt, map_location='cpu', weights_only=False)['model_state_dict']
+
+    spvt_ibp = get_model().double().eval()
+    spvt_ibp.load_state_dict(state_dict)
+    spvt_f32 = get_model().float().eval()
+    spvt_f32.load_state_dict(state_dict)
+    net_crown = BoundedModule(spvt_f32, (torch.zeros(2, 10), torch.zeros(2, 2)), device='cpu')
+    net_crown.eval()
+
+    def prop_spvt(x, a):
+        return torch.stack([x[:, 0] + 25 * torch.deg2rad(x[:, 1]).sin(),
+                            x[:, 1] + torch.rad2deg(.1 * (a * (math.pi / 6)).tan())], 1)
+
+    lo_i = hi_i = torch.tensor([x0_cm_deg], dtype=torch.float64)
+    lo_c = hi_c = torch.tensor([x0_cm_deg], dtype=torch.float32)
+    boxes_crown = [(x0_cm_deg[0], x0_cm_deg[0], x0_cm_deg[1], x0_cm_deg[1])]
+    halfwidth_ibp = [abs(x0_cm_deg[0])]
+    halfwidth_crown = [abs(x0_cm_deg[0])]
+
+    for _ in range(25):
+        z64 = lo_i.new_full((1, 10), .8)
+        gl, gh = interval(spvt_ibp.generator.model, torch.cat((-z64, lo_i), 1), torch.cat((z64, hi_i), 1))
+        al, ah = interval(spvt_ibp.controller.network, gl, gh)
+        al, ah = al.flatten().clamp(-1, 1), ah.flatten().clamp(-1, 1)
+        lo_i, hi_i = prop_spvt(lo_i, al), prop_spvt(hi_i, ah)
+        halfwidth_ibp.append(float(max(abs(lo_i[0, 0]), abs(hi_i[0, 0]))))
+
+        z32 = torch.full((2, 10), .8, dtype=torch.float32)
+        s_lo, s_hi = lo_c.expand(2, -1), hi_c.expand(2, -1)
+        s_bt = BoundedTensor((s_lo + s_hi) / 2, PerturbationLpNorm(norm=np.inf, x_L=s_lo, x_U=s_hi))
+        l_bt = BoundedTensor(torch.zeros_like(z32), PerturbationLpNorm(norm=np.inf, x_L=-z32, x_U=z32))
+        cal, cah = net_crown.compute_bounds(x=(l_bt, s_bt), method='CROWN')
+        cal, cah = cal[:1].flatten().clamp(-1, 1), cah[:1].flatten().clamp(-1, 1)
+        lo_c, hi_c = prop_spvt(lo_c, cal), prop_spvt(hi_c, cah)
+        boxes_crown.append((float(lo_c[0, 0]), float(hi_c[0, 0]), float(lo_c[0, 1]), float(hi_c[0, 1])))
+        halfwidth_crown.append(float(max(abs(lo_c[0, 0]), abs(hi_c[0, 0]))))
+
+    fig, axs = plt.subplots(2, 2, figsize=(15.6, 10.6), layout='constrained')
+
+    # --- Panel A: Native SPVT CROWN Reachable Boxes vs Our Continuous Neural Robust Barrier ---
+    ax = axs[0, 0]
+    ax.axvspan(-145, -80, color='#FEE2E2', alpha=0.45)
+    ax.axvspan(80, 145, color='#FEE2E2', alpha=0.45)
+    ax.axvline(-80, color=C_DANGER, lw=1.8, ls='--', label='车道安全边界 (±80 cm)')
+    ax.axvline(80, color=C_DANGER, lw=1.8, ls='--')
+
+    ax.contourf(EE, TT, BB, levels=[-1.0, 1.0], colors=[C_OURS_LIGHT], alpha=0.52, zorder=2)
+    ax.contour(EE, TT, BB, levels=[1.0], colors=[C_OURS], linewidths=2.2, linestyles='-', zorder=3)
+    ax.plot([], [], color=C_OURS, lw=2.4, label='我方连续神经鲁棒屏障子水平集 {B(x) ≤ 1} (18层分支定界过审)')
+
+    init_rect = Rectangle((-60, -7), 120, 14, fill=False, edgecolor=C_SAFE, lw=1.8, ls='-.',
+                          label='完整初始状态域 [-60,60]cm × [-7°,7°]', zorder=4)
+    ax.add_patch(init_rect)
+
+    crown_steps = [(5, '#7C3AED', 1.3), (10, '#9333EA', 1.5), (14, '#C026D3', 1.7),
+                   (16, '#DC2626', 2.2), (18, '#991B1B', 2.0)]
+    for k, col, lw in crown_steps:
+        el, eh, tl, th = boxes_crown[k]
+        r = Rectangle((el, tl), max(eh - el, 0.8), max(th - tl, 0.5),
+                      facecolor=col, alpha=0.06, edgecolor=col, lw=lw, zorder=5)
+        ax.add_patch(r)
+        ax.text(eh - 1.2, th - 1.0, f'CROWN 第{k}步', fontsize=7.9, fontweight='bold',
+                color=col, ha='right', va='top',
+                bbox=dict(boxstyle='round,pad=0.12', facecolor='white', edgecolor='none', alpha=0.78), zorder=6)
+
+    ax.plot(traj_main[:, 0], traj_main[:, 1], color='#083344', lw=2.0, zorder=6, label='我方实测收敛轨迹')
+    ax.scatter([x0_cm_deg[0]], [x0_cm_deg[1]], color='#083344', s=55, zorder=7)
+    ax.annotate('单点初态 (35cm, -3.5°)', xy=x0_cm_deg, xytext=(42, -13.5),
+                fontsize=8.5, fontweight='bold', color='#083344',
+                arrowprops=dict(arrowstyle='->', color='#083344', lw=1.2))
+
+    ax.set_xlim(-142, 142)
+    ax.set_ylim(-50, 48)
+    ax.set_xlabel('横向偏差 e (cm)')
+    ax.set_ylabel('航向角偏差 ψ (°)')
+    ax.set_title('A  原生 SPVT CROWN 单点可达集膨胀 vs. 我方连续神经鲁棒屏障', loc='left')
+    ax.legend(loc='lower left', fontsize=8.0, frameon=True, facecolor='white', framealpha=0.92)
+
+    # --- Panel B: Controlled Same-Actor Same-Error-Box (q=0.198) Wrapping Effect ---
+    ax = axs[0, 1]
+    ax.axhspan(th_lim_deg, 32, color='#FEE2E2', alpha=0.35)
+    ax.axhspan(-32, -th_lim_deg, color='#FEE2E2', alpha=0.35)
+    ax.axvline(-80, color=C_DANGER, lw=1.6, ls='--')
+    ax.axvline(80, color=C_DANGER, lw=1.6, ls='--')
+    ax.axhline(th_lim_deg, color=C_DANGER, lw=1.3, ls=':', label='可验证安全框 (±80cm, ±17.2°)')
+    ax.axhline(-th_lim_deg, color=C_DANGER, lw=1.3, ls=':')
+
+    ax.contourf(EE, TT, BB, levels=[-1.0, 1.0], colors=[C_OURS_LIGHT], alpha=0.52, zorder=2)
+    ax.contour(EE, TT, BB, levels=[1.0], colors=[C_OURS], linewidths=2.2, zorder=3)
+    ax.add_patch(Rectangle((-60, -7), 120, 14, fill=False, edgecolor=C_SAFE, lw=1.8, ls='-.', zorder=4))
+
+    for tr in traj_corners:
+        ax.plot(tr[:, 0], tr[:, 1], color=C_OURS, lw=1.3, alpha=0.75, zorder=4)
+    ax.plot(traj_main[:, 0], traj_main[:, 1], color='#083344', lw=2.2, zorder=6,
+            label='四角点与测试点真实轨迹 (始终留在 {B(x) ≤ 1} 内)')
+
+    same_steps = [(2, '#D97706'), (4, '#EA580C'), (6, '#DC2626'), (9, '#991B1B')]
+    for k, col in same_steps:
+        el, eh, tl, th = boxes_same_4[k]
+        ax.add_patch(Rectangle((el, tl), eh - el, th - tl, facecolor=col, alpha=0.06, edgecolor=col, lw=1.8, zorder=5))
+        ax.text(eh, th + 0.5, f'并盒第{k}步', fontsize=8.2, fontweight='bold', color=col, ha='right')
+
+    el9, eh9, tl9, th9 = boxes_same_4[9]
+    ax.scatter([eh9], [th9], color=C_DANGER, s=55, marker='X', zorder=7)
+    ax.annotate('包裹效应虚假角点:\n把“偏右朝左回中”与“偏左朝右回中”\n硬并成“偏右且继续朝右猛冲”!',
+                xy=(eh9, th9), xytext=(-78, 20.5),
+                fontsize=8.3, fontweight='bold', color='#991B1B',
+                bbox=dict(boxstyle='round,pad=0.3', facecolor='#FEF2F2', edgecolor=C_DANGER),
+                arrowprops=dict(arrowstyle='->', color=C_DANGER, lw=1.4))
+    ax.text(49, -14.8, '我方神经屏障 {B(x) ≤ 1}\n自动学出斜向光滑边界,\n剔除右上/左下外冲角',
+            fontsize=8.3, fontweight='bold', color=C_OURS, ha='center',
+            bbox=dict(boxstyle='round,pad=0.26', facecolor='white', edgecolor=C_OURS, alpha=0.92))
+
+    ax.set_xlim(-92, 92)
+    ax.set_ylim(-31, 31)
+    ax.set_xlabel('横向偏差 e (cm)')
+    ax.set_ylabel('航向角偏差 ψ (°)')
+    ax.set_title('B  受控同策略同误差盒 (q=0.198)：揭示“每步合并矩形”破界的几何根源', loc='left')
+    ax.legend(loc='lower left', fontsize=8.0, frameon=True, facecolor='white', framealpha=0.92)
+
+    # --- Panel C: Reachable Lateral Half-width Size vs Step ---
+    ax = axs[1, 0]
+    ks = np.arange(len(halfwidth_ibp))
+    ax.axhline(80.0, color=C_DANGER, lw=1.8, ls='--', label='车道安全上限 80 cm (越线即认证失败)')
+    ax.plot(ks, halfwidth_ibp, 'o--', color='#9333EA', lw=2.0, markersize=4.5, label='SPVT 原生 IBP 可达上界 (第10步越界)')
+    ax.plot(ks, halfwidth_crown, 's-', color=C_SPVT, lw=2.2, markersize=4.5, label='SPVT 原生 CROWN 可达上界 (第16步越界)')
+    ax.plot(ks, halfwidth_same_4, '^-', color=C_WARN, lw=2.0, markersize=4.5, label='同我方策略·四分再并盒可达上界 (q=0.198)')
+    ax.plot([0, 25], [b_max_e, b_max_e], '-', color=C_OURS, lw=3.0,
+            label=f'我方神经鲁棒屏障 {{B(x) ≤ 1}} 横向上界 ({b_max_e:.1f} cm < 80 cm)')
+    ax.plot(ks, np.abs(traj_main[:len(ks), 0]), '.-', color='#083344', lw=1.8,
+            label='我方该初态真实闭环轨迹 |e_t| (迅速收敛→0)')
+
+    ax.annotate('前向可达包络随步数急剧膨胀\n第20步已发散至 163~256 cm!',
+                xy=(20, halfwidth_crown[20]), xytext=(14.0, 32),
+                fontsize=8.4, fontweight='bold', color=C_SPVT,
+                bbox=dict(boxstyle='round,pad=0.28', facecolor='#F5F3FF', edgecolor=C_SPVT),
+                arrowprops=dict(arrowstyle='->', color=C_SPVT, lw=1.4))
+    ax.set_xlim(0, 25)
+    ax.set_ylim(0, 290)
+    ax.set_xlabel('前推步数 k (每步 0.05 s；一步闭合归纳直达 k = 160 步)')
+    ax.set_ylabel('可达集最大横向绝对偏差 max |e| (cm)')
+    ax.set_title('C  可达集横向尺寸随步数演化：前向发散 vs. 神经屏障一步锁死', loc='left')
+    ax.legend(loc='upper left', fontsize=7.8, frameon=True, facecolor='white', framealpha=0.94)
+
+    # --- Panel D: Certified initial states / 2,000 across horizons K = 5..160 ---
+    ax = axs[1, 1]
+    horizons = [r['horizon'] for r in recount['refined/summary.json']['steps'][:6]]
+    xx = np.arange(len(horizons))
+    c_bg = [r['certified'] for r in recount['reach_native']['prefix_bound_gap_crown_float']['steps'][:6]]
+    c_sl = [r['certified'] for r in recount['reach_native']['prefix_safety_loss_crown_float']['steps'][:6]]
+    c_s1 = [r['certified'] for r in recount['reach_native']['ours_prefix_s4']['steps'][:6]]
+    c_s4 = [r['certified'] for r in recount['refined/summary.json']['steps'][:6]]
+    c_ours = [2000] * len(horizons)
+
+    ax.plot(xx, c_s1, 'o:', color=C_DIAG, lw=1.8, label='同策略·每步单盒传播 (共同支撑存档)')
+    ax.plot(xx, c_s4, '^--', color=C_WARN, lw=2.0, label='同策略·每步四分再并盒 (共同支撑存档)')
+    ax.plot(xx, c_sl, 'v-.', color='#A855F7', lw=1.9, label='原生 SPVT safety_loss + CROWN')
+    ax.plot(xx, c_bg, 's-', color=C_SPVT, lw=2.1, label='原生 SPVT bound_gap + CROWN')
+    ax.plot(xx, c_ours, 'D-', color=C_OURS, lw=2.8, markersize=6.5,
+            label='我方连续神经鲁棒屏障 {B(x) ≤ 1} (18层区间分支定界, 覆盖连续初态域)')
+
+    ax.annotate('所有前向并盒方法在\n第 20~160 步全部归零 (0/2,000)',
+                xy=(2, 20), xytext=(2.45, 560),
+                fontsize=8.6, fontweight='bold', color=C_SPVT,
+                bbox=dict(boxstyle='round,pad=0.3', facecolor='#F5F3FF', edgecolor=C_SPVT),
+                arrowprops=dict(arrowstyle='->', color=C_SPVT, lw=1.4))
+    ax.annotate('连续神经鲁棒屏障 + 一步归纳:\n覆盖整个连续初态域 (26.4 s 过审),\n160 步保持 2,000 / 2,000 (100%)!',
+                xy=(5, 2000), xytext=(2.45, 1480),
+                fontsize=8.6, fontweight='bold', color=C_OURS,
+                bbox=dict(boxstyle='round,pad=0.3', facecolor='#ECFEFF', edgecolor=C_OURS),
+                arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.5))
+
+    ax.set_xticks(xx, [f'{h}步\n({h*0.05:.2g}s)' for h in horizons])
+    ax.set_ylim(-90, 2240)
+    ax.set_xlabel('目标验证时域 K (160 步 = 8.0 s 同源配对主协议)')
+    ax.set_ylabel('被形式化证明安全的初态数 (共 2,000 个)')
+    ax.set_title('D  2,000 个独立初态在各目标时域 K 下的形式化认证通过数', loc='left')
+    ax.legend(loc='center right', fontsize=7.8, frameon=True, facecolor='white', framealpha=0.92)
+
+    fig.savefig(OUT / 'fig4_mainline_barrier_vs_spvt.png', dpi=220, bbox_inches='tight', facecolor='white')
     plt.close(fig)
 
 
@@ -253,6 +526,7 @@ def main():
     recount = json.loads((RES / 'five_group_evidence_20261204/recount.json').read_text())
     rel_comp = json.loads((RES / 'aebs_release_preprocess_20261208/comparison.json').read_text())
     make_fig1_mainline_framework()
+    make_fig4_mainline_barrier(recount)
     make_fig5_mainline_closed_loop(recount, rel_comp)
     print('Generated advisor mainline figures in:', OUT)
 

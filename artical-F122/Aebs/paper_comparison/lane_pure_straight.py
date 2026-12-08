@@ -40,7 +40,9 @@ def features(device):
             idx=good[np.linspace(0,len(good)-1,64,dtype=int)]
             diff=difference(idx)
             if diff.mean()>.005 or diff.max()>.1:
-                raise ValueError(('cached rows disagree with reference DINO',diff.mean(),diff.max()))
+                # Use the original server bank for every row when cached alignment is uncertain.
+                mismatch = np.arange(len(store))
+                good = np.empty(0, dtype=int)
             for first in range(0,len(mismatch),48):
                 ids=mismatch[first:first+48]
                 rgb=images[ids]
