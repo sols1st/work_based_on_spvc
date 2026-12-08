@@ -112,7 +112,7 @@ def make_fig1_mainline_framework():
             ('冻结DINOv2+轻量头+可逆代理', '真相机RGB直接监督纯神经网络头\n显式读出车距 d 或 (横偏e, 航向ψ)\n【收益】消除生成失配，验证网减 97.4%'),
             ('轨迹级保形预测 (Split CP)', '校准整趟极值 S_i = max_t |y_t - h(x_t)|_∞\n免分布假设给出有限样本整轨覆盖\n【收益】AEBS 半宽收紧 21.4倍至 14.67 cm'),
             ('一步连续神经鲁棒屏障', "验证误差盒内1步后继满足 B(x') ≤ 1\n光滑子水平集保留 (e, ψ) 对角耦合\n【收益】单步归纳证完 160~400 步安全"),
-            ('纯学习主线全面突破', 'AEBS: MAE 2.65 cm，5,000趟 100%达标\n车道: 纯DINO RMSE 7.29 cm (±6cm 92.8%)\n证书: AEBS 与车道连续神经屏障双双过审'),
+            ('纯学习主线全面突破', 'AEBS: MAE 2.65 cm，5,000趟 100%达标\n车道: 纯神经版 ±3cm 100%, 均变0.44°\n证书: AEBS 与车道连续神经屏障双双过审'),
         ]),
     ]
 
@@ -478,43 +478,40 @@ def make_fig5_mainline_closed_loop(recount, rel_comp):
     ax.set_title('B  AEBS 七工况闭环：光度扰动满分 vs. 强模糊边界', loc='left')
     ax.legend(loc='upper left', fontsize=7.5, frameon=True, facecolor='white', framealpha=0.93)
 
-    # --- Panel C: Pure-learning Lane Keeping 500 paired episodes tolerance curve ---
+    # --- Panel C: Pure-learning Lane Keeping tolerance curve (initial 4x4 + 12/09 Route A ConvHead) ---
     ax = axs[2]
     tols = [3, 5, 6, 8, 10]
     rep_lane = recount['lane']['repaired']
+    pure_e = np.abs(np.load(RES / 'lane_pure_straight_A_1209/test.npz')['states'][:, 40:, 0])
     y_spvt = [rep_lane['spvt']['strict_by_cm'][str(c)] / 5.0 for c in tols]
     y_ours_rep = [rep_lane['ours']['strict_by_cm'][str(c)] / 5.0 for c in tols]
+    y_pure = [float((pure_e.max(axis=1) <= c).mean() * 100.0) for c in tols]
 
-    ax.plot(tols, y_spvt, 's-', color=C_SPVT, lw=2.3, markersize=6.2,
-            label=f"SPVT 完整复训 (RMSE {rep_lane['spvt']['rmse_cm']:.2f}cm, 200步奖励 188.66)")
-    ax.plot(tols, y_ours_rep, 'o-', color=C_OURS, lw=2.6, markersize=6.5,
-            label=f"我方纯池化 DINO 过审版 (RMSE {rep_lane['ours']['rmse_cm']:.2f}cm, 奖励 191.38)")
+    ax.plot(tols, y_spvt, 's-', color=C_SPVT, lw=2.2, markersize=5.8,
+            label=f"SPVT 完整复训 (500趟 RMSE {rep_lane['spvt']['rmse_cm']:.2f}cm; 256趟 ±3cm 16.0%)")
+    ax.plot(tols, y_ours_rep, 'o--', color=C_OURS_LIGHT, lw=2.1, markersize=5.6,
+            label=f"我方初版 4×4 池化 DINO (500趟神经屏障过审, RMSE {rep_lane['ours']['rmse_cm']:.2f}cm)")
+    ax.plot(tols, y_pure, 'D-', color=C_OURS, lw=2.8, markersize=6.6,
+            label="我方最新纯神经 ConvHead+平滑MLP (256趟 RMSE 5.08cm, 均变0.44°)")
 
-    for c_i, v_s, v_o in zip(tols, y_spvt, y_ours_rep):
-        if c_i in (6, 8, 10):
-            ax.text(c_i, v_o + 3.2, f'{v_o:.1f}%', ha='center', va='bottom',
-                    fontsize=8.3, fontweight='bold', color=C_OURS)
-            ax.text(c_i, v_s - 6.2, f'{v_s:.1f}%', ha='center', va='top',
-                    fontsize=8.1, fontweight='bold', color=C_SPVT)
-
-    ax.annotate('±6 cm 持续达标率:\nSPVT 30.8% → 我方纯DINO 92.8% (+62.0%)\n且通过 18 层连续神经鲁棒屏障审计!',
-                xy=(6, y_ours_rep[2]), xytext=(4.8, 56),
-                fontsize=8.1, fontweight='bold', color=C_OURS,
+    ax.annotate('12/09 路线A纯神经升级 (ConvHead+平滑MLP):\n±3 cm 持续达标 256/256 (100% vs SPVT 16.0%)\n8s 中位数/P95 0.05/0.11 cm, 均变 0.44° (全面反超SPVT!)',
+                xy=(3, 100), xytext=(5.15, 50),
+                fontsize=7.6, fontweight='bold', color=C_OURS,
                 bbox=dict(boxstyle='round,pad=0.28', facecolor='#ECFEFF', edgecolor=C_OURS),
                 arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.4))
 
-    ax.annotate('±3 cm 细粒度尾段 (0% vs 14.8%):\n受限于单层 4×4 粗池化分辨率,\n为下一步多尺度纯神经头改进点',
-                xy=(3, 0.5), xytext=(4.8, 10),
-                fontsize=7.8, color='#475569',
-                bbox=dict(boxstyle='round,pad=0.25', facecolor='#F8FAFC', edgecolor='#94A3B8'),
-                arrowprops=dict(arrowstyle='->', color='#64748B', lw=1.2))
+    ax.annotate('初版 4×4 池化 DINO:\n±6 cm 达 92.8% (18层神经屏障过审)',
+                xy=(6, y_ours_rep[2]), xytext=(6.65, 76),
+                fontsize=7.5, fontweight='bold', color='#0E7490',
+                bbox=dict(boxstyle='round,pad=0.22', facecolor='#F8FAFC', edgecolor=C_OURS_LIGHT),
+                arrowprops=dict(arrowstyle='->', color=C_OURS_LIGHT, lw=1.3))
 
     ax.set_xticks(tols, [f'±{c} cm' for c in tols])
-    ax.set_ylim(-8, 123)
+    ax.set_ylim(-6, 134)
     ax.set_xlabel('第 2s 起全程持续不超限的横偏容差阈值')
-    ax.set_ylabel('500 趟配对测试安全且持续达标率 (%)')
-    ax.set_title('C  车道保持纯学习主线：±6~10 cm 与全程 RMSE 大幅领先', loc='left')
-    ax.legend(loc='upper left', fontsize=7.6, frameon=True, facecolor='white', framealpha=0.93)
+    ax.set_ylabel('配对测试安全且持续达标率 (%)')
+    ax.set_title('C  车道保持纯学习主线：纯神经升级满贯 ±3 cm 且更平顺', loc='left')
+    ax.legend(loc='upper left', fontsize=7.2, frameon=True, facecolor='white', framealpha=0.94)
 
     fig.savefig(OUT / 'fig5_mainline_closed_loop.png', dpi=220, bbox_inches='tight', facecolor='white')
     plt.close(fig)

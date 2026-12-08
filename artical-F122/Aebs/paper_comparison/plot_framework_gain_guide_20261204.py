@@ -111,7 +111,7 @@ def make_fig1_framework():
             ('相机RGB正向低维读出', '冻结 DINOv2 + 轻量头直接监督真图\n显式读出物理车距 d 或 (横偏e, 航向ψ)\n【收益】消除生成失配，验证网减 97.4%'),
             ('轨迹级保形预测 (Split CP)', '校准整趟极值 S_i = max_t ||y_t - Cx_t||_∞\n有限样本秩给出 ≥95% 整轨边际覆盖\n【收益】AEBS 半宽收紧 21.4倍至 14.67 cm'),
             ('一步鲁棒屏障 / 局部不变集', '检查误差盒内全部后继留在不变集内\n保留 (e, ψ) 对角耦合，消除包裹膨胀\n【收益】单步归纳 5.53 s 证完 200 步全域'),
-            ('同源公平对比全面突破', 'AEBS: MAE 2.65 cm，5,000趟 100%达标\n车道: 纯DINO过审7.29cm；边线+DINO融合\n8s P95 0.56cm, ±3cm 256/256, 均变0.22°'),
+            ('同源公平对比全面突破', 'AEBS: MAE 2.65 cm，5,000趟 100%达标\n车道纯神经: RMSE 5.08cm, ±3cm 100%\n8s P95 0.11cm, 均变 0.44° (全面超SPVT)'),
         ]),
     ]
 
@@ -638,40 +638,44 @@ def make_fig5_closed_loop(recount):
     ax.set_title('A  AEBS 5,000 趟闭环：恢复发布预处理后我方优势更显著', loc='left')
     ax.legend(loc='upper center', ncols=2, fontsize=7.7, frameon=True, facecolor='white', framealpha=0.94)
 
-    # Panel B: Lane keeping repaired audited vs SPVT tolerance curve & 2026-12-07 tail refinement
+    # Panel B: Lane keeping repaired audited vs SPVT tolerance curve & 12/09 pure-neural upgrade
     ax = axs[1]
     tols = [3, 5, 6, 8, 10]
     rep_lane = recount['lane']['repaired']
     tail_dir = RES / 'lane_tail_refinement_20261207'
     hyb_e = np.abs(np.load(tail_dir / 'hybrid/test.npz')['states'][:, 40:, 0])
+    pure_e = np.abs(np.load(RES / 'lane_pure_straight_A_1209/test.npz')['states'][:, 40:, 0])
     y_spvt = [rep_lane['spvt']['strict_by_cm'][str(c)] / 5.0 for c in tols]
     y_ours_rep = [rep_lane['ours']['strict_by_cm'][str(c)] / 5.0 for c in tols]
     y_hyb = [float((hyb_e.max(axis=1) <= c).mean() * 100.0) for c in tols]
+    y_pure = [float((pure_e.max(axis=1) <= c).mean() * 100.0) for c in tols]
 
-    ax.plot(tols, y_spvt, 's-', color=C_SPVT, lw=2.1, markersize=5.8,
+    ax.plot(tols, y_spvt, 's-', color=C_SPVT, lw=2.1, markersize=5.6,
             label=f"SPVT 完整复训 (500趟 RMSE {rep_lane['spvt']['rmse_cm']:.2f} cm)")
-    ax.plot(tols, y_ours_rep, 'o--', color=C_OURS_LIGHT, lw=2.0, markersize=5.5,
-            label=f"我方纯池化 DINO 过审版 (500趟 RMSE {rep_lane['ours']['rmse_cm']:.2f} cm)")
-    ax.plot(tols, y_hyb, 'D-', color=C_OURS, lw=2.7, markersize=6.5,
-            label="我方 90/10 边线+DINO 修复版 (256趟 2~10s 全100%, RMSE 5.77 cm)")
+    ax.plot(tols, y_ours_rep, 'o--', color=C_OURS_LIGHT, lw=2.0, markersize=5.4,
+            label=f"我方初版 4×4 池化 DINO (500趟 RMSE {rep_lane['ours']['rmse_cm']:.2f} cm)")
+    ax.plot(tols, y_hyb, '^:', color='#64748B', lw=1.7, markersize=4.8,
+            label="12/07 边线+DINO 几何诊断变体 (256趟 RMSE 5.77 cm)")
+    ax.plot(tols, y_pure, 'D-', color=C_OURS, lw=2.7, markersize=6.4,
+            label="12/09 纯神经 ConvHead+平滑MLP (256趟全100%, RMSE 5.08 cm)")
 
-    ax.annotate('只修视觉读出(锁死同一控制器):\n±3 cm 持续达标 0% → 100% (256/256)\n8s P95 降至 0.56 cm，转角均变 0.22°!',
-                xy=(3, 100), xytext=(6.25, 67),
-                fontsize=8.2, fontweight='bold', color=C_OURS,
-                bbox=dict(boxstyle='round,pad=0.3', facecolor='#ECFEFF', edgecolor=C_OURS),
-                arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.5))
-    ax.annotate('纯池化 DINO 过审版:\n±6 cm 达 92.8% (vs SPVT 30.8%)\n但 ±3 cm 受末段读数偏置限制',
-                xy=(6, y_ours_rep[2]), xytext=(6.45, 22),
-                fontsize=8.0, fontweight='bold', color='#0E7490',
-                bbox=dict(boxstyle='round,pad=0.25', facecolor='#F8FAFC', edgecolor=C_OURS_LIGHT),
+    ax.annotate('12/09 路线A纯神经升级 (无任何手工规则):\n±3 cm 满贯 256/256，RMSE 5.08 cm\n8s P95 0.11 cm，转角均变 0.44°!',
+                xy=(3, 100), xytext=(5.55, 50),
+                fontsize=7.8, fontweight='bold', color=C_OURS,
+                bbox=dict(boxstyle='round,pad=0.28', facecolor='#ECFEFF', edgecolor=C_OURS),
+                arrowprops=dict(arrowstyle='->', color=C_OURS, lw=1.4))
+    ax.annotate('初版 4×4 池化 DINO:\n±6 cm 达 92.8% (vs SPVT 30.8%)',
+                xy=(6, y_ours_rep[2]), xytext=(6.65, 76),
+                fontsize=7.5, fontweight='bold', color='#0E7490',
+                bbox=dict(boxstyle='round,pad=0.22', facecolor='#F8FAFC', edgecolor=C_OURS_LIGHT),
                 arrowprops=dict(arrowstyle='->', color=C_OURS_LIGHT, lw=1.3))
 
     ax.set_xticks(tols, [f'±{c} cm' for c in tols])
-    ax.set_ylim(-4, 112)
+    ax.set_ylim(-4, 138)
     ax.set_xlabel('第 2s 起全程持续不超限的横偏容差阈值')
     ax.set_ylabel('配对测试安全且持续达标比例 (%)')
-    ax.set_title('B  车道保持：纯 DINO 大幅领先 ±6cm，边线+DINO 满贯 ±3cm', loc='left')
-    ax.legend(loc='lower right', fontsize=7.6, frameon=True, facecolor='white', framealpha=0.93)
+    ax.set_title('B  车道保持：12/09 纯神经升级满贯 ±3 cm 且优于手工变体', loc='left')
+    ax.legend(loc='upper left', fontsize=7.0, frameon=True, facecolor='white', framealpha=0.94)
 
     # Panel C: 5D Curved-road obstacle braking 2D joint precision scatter
     ax = axs[2]
