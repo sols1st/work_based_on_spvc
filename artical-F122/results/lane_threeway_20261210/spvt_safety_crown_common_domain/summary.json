@@ -1,0 +1,80 @@
+{
+  "arm": "safety_loss",
+  "method": "crown",
+  "radius": null,
+  "error_splits": null,
+  "lateral_limit_cm": 80.0,
+  "steps": [
+    {
+      "horizon": 5,
+      "certified": 2000,
+      "n": 2000,
+      "lower": 0.9696319269045848,
+      "simultaneous_lower": 0.9624673821750692,
+      "clopper_pearson_lower_95": 0.9985032551048117,
+      "clopper_pearson_simultaneous_lower_95": 0.9975322287549335
+    },
+    {
+      "horizon": 10,
+      "certified": 559,
+      "n": 2000,
+      "lower": 0.24913192690458477,
+      "simultaneous_lower": 0.24196738217506925,
+      "clopper_pearson_lower_95": 0.26299166528953477,
+      "clopper_pearson_simultaneous_lower_95": 0.2551691536658543
+    },
+    {
+      "horizon": 20,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0,
+      "clopper_pearson_lower_95": 0.0,
+      "clopper_pearson_simultaneous_lower_95": 0.0
+    },
+    {
+      "horizon": 40,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0,
+      "clopper_pearson_lower_95": 0.0,
+      "clopper_pearson_simultaneous_lower_95": 0.0
+    },
+    {
+      "horizon": 80,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0,
+      "clopper_pearson_lower_95": 0.0,
+      "clopper_pearson_simultaneous_lower_95": 0.0
+    },
+    {
+      "horizon": 160,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0,
+      "clopper_pearson_lower_95": 0.0,
+      "clopper_pearson_simultaneous_lower_95": 0.0
+    },
+    {
+      "horizon": 200,
+      "certified": 0,
+      "n": 2000,
+      "lower": 0.0,
+      "simultaneous_lower": 0.0,
+      "clopper_pearson_lower_95": 0.0,
+      "clopper_pearson_simultaneous_lower_95": 0.0
+    }
+  ],
+  "elapsed_s": 83.13811260415241,
+  "model_sha256": "71bb2472575561427074066959aa0f3231c2116bea7d548879c8413c050dbeee",
+  "scope": "numerical reachable enclosure; conditional on stated perturbation set; no outward rounding",
+  "heading_guard_deg": 17.1887338539,
+  "initial_action_width_deg": {
+    "mean": 2.1840848435163496,
+    "p95": 4.74108784198761
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "seed": 20261210001,
+  "rounds": 101,
+  "generator_epochs": 500,
+  "head_epochs": 50,
+  "anchor_epochs": 50,
+  "source": {
+    "train": "4de144e29d11d2f378aa274fc8f658b20de5d650743bba5225ce11cb51ea39ac",
+    "development": "2e8ab7c349e8bc72de280b68789e78a229fcc5e696be472f9a3ae4ea279a893f",
+    "test": "ffd140df65f0bb87fadaf5932c4e2cb4dcea3e08c2682f81185ee5d7791c2218"
+  },
+  "preprocess_sha256": "0efc8c6bfda005466c17e26b3281ddc151782013a37da264b347f1fdad67fb5f",
+  "nominal_anchor": "original SPVT straight-road reference action, trained through the semantic interface",
+  "matched_test_seed": 20261207013,
+  "matched_test_count": 256,
+  "stochastic_model": "uniform additive normalized state perturbation, 5% of modeled span, z=0 nominal",
+  "evaluation": "common live RGB plant with no added process noise"
+}

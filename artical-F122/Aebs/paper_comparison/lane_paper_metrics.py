@@ -79,7 +79,7 @@ def certification_rows(prefix):
 
 
 @torch.inference_mode()
-def prefix_audit(out, arm, method, radius, splits, lateral_limit_cm):
+def prefix_audit(out, arm, method, radius, splits, lateral_limit_cm, heading_limit_deg=90.):
     out.mkdir(parents=True, exist_ok=False)
     initial = lane.initial(AUDIT_SEED, AUDIT_N)
     started = time.monotonic()
@@ -126,6 +126,8 @@ def prefix_audit(out, arm, method, radius, splits, lateral_limit_cm):
                 lower, upper = interval(model.generator.model, torch.cat((-z, lo), 1), torch.cat((z, hi), 1))
                 al, ah = interval(model.controller.network, lower, upper)
             al, ah = al.flatten().clamp(-1, 1), ah.flatten().clamp(-1, 1)
+            if torch.equal(lo, hi):
+                action_width_deg.extend(((ah - al) * 30).tolist())
 
             def propagate(x, a):
                 return torch.stack([x[:, 0] + 25 * torch.deg2rad(x[:, 1]).sin(),
@@ -135,8 +137,9 @@ def prefix_audit(out, arm, method, radius, splits, lateral_limit_cm):
 
         def safe(lo, hi):
             return ((lo[:, 0] >= -lateral_limit_cm) & (hi[:, 0] <= lateral_limit_cm)
-                    & (lo[:, 1] >= -90) & (hi[:, 1] <= 90))
+                    & (lo[:, 1] >= -heading_limit_deg) & (hi[:, 1] <= heading_limit_deg))
 
+    action_width_deg = []
     prefix = np.zeros(AUDIT_N, dtype=int)
     for first in range(0, len(initial), 64):
         x = torch.from_numpy(initial[first:first+64]).to(dtype=dtype) / scale
@@ -154,6 +157,16 @@ def prefix_audit(out, arm, method, radius, splits, lateral_limit_cm):
                   lateral_limit_cm=80 if arm == 'ours' else lateral_limit_cm, steps=certification_rows(prefix),
                   elapsed_s=time.monotonic()-started, model_sha256=model_hash,
                   scope='numerical reachable enclosure; conditional on stated perturbation set; no outward rounding')
+    if arm != 'ours':
+        from scipy.stats import beta
+        report['heading_guard_deg'] = heading_limit_deg
+        report['initial_action_width_deg'] = dict(mean=float(np.mean(action_width_deg)),
+                                                   p95=float(np.quantile(action_width_deg,.95)))
+        for row in report['steps']:
+            k, n = row['certified'], row['n']
+            row['clopper_pearson_lower_95'] = float(beta.ppf(.05,k,n-k+1)) if k else 0.
+            row['clopper_pearson_simultaneous_lower_95'] = (
+                float(beta.ppf(.05/len(HORIZONS),k,n-k+1)) if k else 0.)
     write_json(out / 'summary.json', report)
     print(report, flush=True)
 
@@ -168,7 +181,7 @@ def invariant(out, radius, level):
 
 
 @torch.inference_mode()
-def cell_invariant(out, radius, grid, splits):
+def cell_invariant(out, radius, grid, splits, domain_fraction=1.):
     """Certify a union of cells by pruning every cell that can leave the union."""
     from Aebs.lane_keeping.policy import load_actor
     from Aebs.lane_keeping.learned_sbc import error_boxes, grid_boxes, transitions
@@ -178,8 +191,10 @@ def cell_invariant(out, radius, grid, splits):
     started = time.monotonic()
     actor = load_actor(OWN / 'actor.pt').double().requires_grad_(False)
     # Use a closed rectangle strictly inside the previously declared unsafe sets.
-    limit = np.array([.8 / .85, 1.]) - 1e-9
+    limit = (np.array([.8 / .85, 1.]) - 1e-9) * domain_fraction
     initial = np.array([.6 / .85, math.radians(7) / .30])
+    if np.any(initial >= limit):
+        raise ValueError("audit domain must strictly contain the initial box")
     lower, upper = grid_boxes(-limit, limit, grid)
     width = 2 * limit / grid
     error = error_boxes(radius, splits)
@@ -260,6 +275,7 @@ def main():
     p.add_argument('--device', default='cuda')
     p.add_argument('--radius', type=float)
     p.add_argument('--lateral-limit-cm', type=float, default=80.)
+    p.add_argument('--heading-limit-deg',type=float,default=90.)
     p.add_argument('--grid', type=int, default=256)
     p.add_argument('--splits', type=int)
     p.add_argument('--level', type=float, default=1.)
@@ -274,7 +290,7 @@ def main():
         if a.arm == 'ours' and a.radius is None:
             p.error('our common-box prefix audit requires --radius')
         prefix_audit(a.output, a.arm, a.method, a.radius,
-                     1 if a.splits is None else a.splits, a.lateral_limit_cm)
+                     1 if a.splits is None else a.splits, a.lateral_limit_cm, a.heading_limit_deg)
     elif a.mode == 'invariant':
         invariant(a.output, a.radius, a.level)
     elif a.mode == 'cells':

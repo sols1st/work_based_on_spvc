@@ -36,14 +36,19 @@ def successor_raw(barrier, lo, hi, method='ibp'):
 
 
 @torch.no_grad()
-def diagnostics(barrier, states, lows, highs, il, ih, ul, uh):
+def diagnostics(barrier, states, lows, highs, il, ih, ul, uh, sublevel_one=False):
     initial = bounds(barrier,il,ih)[1].max().item()
     unsafe = bounds(barrier,ul,uh)[0].min().item()
     drifts, actives = [], []
     for x,lo,hi in zip(states.split(512),lows.split(512),highs.split(512)):
         b = barrier(x).flatten()
         upper = successor_raw(barrier,lo,hi,'affine').relu()
-        drifts.append(upper-b); actives.append(b<=20)
+        if sublevel_one:
+            drifts.append(upper - 1.)
+            actives.append(b <= 1.)
+        else:
+            drifts.append(upper - b)
+            actives.append(b <= 20.)
     drift, active = torch.cat(drifts), torch.cat(actives)
     positive = active & (drift>0)
     return dict(initial_upper=initial,unsafe_lower=unsafe,positive=int(positive.sum()),
@@ -80,6 +85,8 @@ def main(argv=None):
     p.add_argument('--learning-rate',type=float,default=.003)
     p.add_argument('--hidden',type=int,nargs='+',default=[16,8])
     p.add_argument('--drift-weight',type=float,default=20.)
+    p.add_argument('--sublevel-one', action='store_true',
+                   help='Train one-step preservation of B <= 1 instead of pointwise drift.')
     p.add_argument('--bound-method',choices=['ibp','affine'],default='ibp')
     args=p.parse_args(argv)
     if (args.epochs<1 or args.error_splits<1 or not np.isfinite(args.radius)
@@ -118,6 +125,7 @@ def main(argv=None):
     config.update(source_actor_sha256=sha256(args.actor),model_class='Aebs.vision_sls.sbc_cp.NonnegativeSBC',
                   features=barrier.features,geometric_teacher=False,actor_updated=False,
                   verification_thresholds=dict(initial=1,unsafe=20,drift=0),
+                  training_dynamic_condition='sublevel_one' if args.sublevel_one else 'nonincrease',
                   training_only_raw_margin=True,seed_role='development; not independent final testing')
     (args.output_dir/'config.json').write_text(json.dumps(config,indent=2))
     best_value=float('inf');best=copy.deepcopy(barrier.state_dict())
@@ -139,6 +147,9 @@ def main(argv=None):
         # In a ReLU zero region require a small NEGATIVE raw head margin.
         # Actual verifier still checks B(next)<=B(now), without a tolerance.
         drift=torch.relu(next_hi-current.clamp_min(-.025)+.0005)
+        if args.sublevel_one:
+            active = current.detach() <= .06
+            drift = torch.relu(next_hi - .04)
         dyn=(drift[active].square().mean()+drift[active].square().max()) if active.any() else current.sum()*0
         warm=0 if args.resume else min(1000,args.epochs//4)
         weight=0. if epoch<warm else args.drift_weight
@@ -146,7 +157,7 @@ def main(argv=None):
         optimizer.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(barrier.parameters(),10.)
         optimizer.step()
         if (epoch+1)%250==0 or epoch+1==args.epochs:
-            stat,drift,active=diagnostics(barrier,states,lows,highs,il,ih,ul,uh)
+            stat,drift,active=diagnostics(barrier,states,lows,highs,il,ih,ul,uh,args.sublevel_one)
             hard=torch.where(active&(drift>0))[0]
             hard=hard[drift[hard].argsort(descending=True)[:2048]] if len(hard) else None
             score=100*(max(stat['initial_upper']-1,0)+max(20-stat['unsafe_lower'],0))+max(stat['max_drift'] or 0,0)
@@ -160,7 +171,7 @@ def main(argv=None):
             (args.output_dir/'history.json').write_text(json.dumps(history,indent=2))
             if stat['sampled_pass'] and epoch>=warm:break
     barrier.load_state_dict(best)
-    stat,drift,active=diagnostics(barrier,states,lows,highs,il,ih,ul,uh)
+    stat,drift,active=diagnostics(barrier,states,lows,highs,il,ih,ul,uh,args.sublevel_one)
     (args.output_dir/'report.json').write_text(json.dumps(stat,indent=2))
     np.savez_compressed(args.output_dir/'development_checks.npz',states=states.numpy(),
                         kappas=kappas.numpy(),drift=drift.numpy(),active=active.numpy())
